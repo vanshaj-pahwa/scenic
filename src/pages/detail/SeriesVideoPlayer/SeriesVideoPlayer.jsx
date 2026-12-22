@@ -7,6 +7,12 @@ import VideoPlayerModal from "../../../components/video-player-modal/VideoPlayer
 import { mirrorCountFor, AD_FREE_SERVER, AD_FREE_ENABLED } from "../../../constants/constants";
 import { buildServerUrl } from "../../../utils/serverUrl";
 import { watchedEpisodes } from "../../../utils/watchedEpisodes";
+import {
+  rememberSeries,
+  evaluateSeries,
+  onEpisodeUnmarked,
+  queueSeriesFinishQuestion,
+} from "../../../utils/seriesProgress";
 import useListboxKeyboard from "../../../hooks/useListboxKeyboard";
 import useDownloadAvailability from "../../../hooks/useDownloadAvailability";
 
@@ -52,8 +58,23 @@ const SeriesVideoPlayer = ({
       stillPath: still,
     });
     watchedEpisodes.trackOpen(id, selectedSeason, selectedEpisode, name, still);
+    // An open never completes a series, but it can fill the last gap.
+    evaluateSeries(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isModalOpen, id, selectedSeason, selectedEpisode, episodes]);
+
+  // What has aired, so marking an episode can tell when the series is done.
+  useEffect(() => {
+    rememberSeries(series);
+  }, [series]);
+
+  // Embeds report no progress. Closing one on the last aired episode asks
+  // "Did you finish it?" on the Continue Watching card instead of guessing.
+  const handleCloseModal = () => {
+    const isEmbed = !(AD_FREE_ENABLED && selectedServer === AD_FREE_SERVER);
+    if (isEmbed && id) queueSeriesFinishQuestion(id, selectedSeason, selectedEpisode);
+    setIsModalOpen(false);
+  };
 
   const [watchedSet, setWatchedSet] = useState(
     () => (id ? watchedEpisodes.getSeriesWatched(id) : new Set())
@@ -288,10 +309,12 @@ const SeriesVideoPlayer = ({
   const handleToggleWatched = (e, episode_number, episodeName = "", stillPath = null) => {
     e.stopPropagation();
     if (!id) return;
-    watchedEpisodes.toggle(id, selectedSeason, episode_number, {
+    const nowWatched = watchedEpisodes.toggle(id, selectedSeason, episode_number, {
       episodeName,
       stillPath,
     });
+    if (nowWatched) evaluateSeries(id);
+    else onEpisodeUnmarked(id);
   };
 
   const handlePreviousEpisode = () => {
@@ -368,7 +391,7 @@ const SeriesVideoPlayer = ({
       {/* Video Player Modal */}
       <VideoPlayerModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={handleCloseModal}
         serverUrl={serverUrl}
         title={getCurrentEpisodeTitle()}
         subtitle={getCurrentEpisodeSubtitle()}

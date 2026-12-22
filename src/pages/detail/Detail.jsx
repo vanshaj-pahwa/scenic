@@ -19,6 +19,7 @@ import CollectionTag from "../../components/collection-tag/CollectionTag";
 import { DetailSkeleton } from "../../components/skeleton/Skeleton";
 import useDocumentTitle from "../../hooks/useDocumentTitle";
 import { continueWatching } from "../../utils/continueWatching";
+import { tasteHistory } from "../../utils/tasteHistory";
 import lazyWithRetry from "../../utils/lazyWithRetry";
 
 const SeriesVideoPlayer = lazyWithRetry(() => import("./SeriesVideoPlayer/SeriesVideoPlayer"));
@@ -275,6 +276,12 @@ const Detail = () => {
       voteAverage: item.vote_average ?? null,
       releaseDate: item.release_date || item.first_air_date || null,
       totalEpisodes,
+    });
+    tasteHistory.recordOpen({
+      id: item.id,
+      mediaType: isTv ? "tv" : "movie",
+      title: item.title || item.name || "",
+      posterPath: item.poster_path || null,
     });
   };
 

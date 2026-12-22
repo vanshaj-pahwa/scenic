@@ -9,7 +9,12 @@ import { detailPath } from "../../utils/slug";
 // prefer the episode's own still image (so the user sees what they were
 // actually watching) and fall back to the show's backdrop. A
 // Netflix-style progress bar at the bottom reflects season progress.
-const ContinueWatchingCard = ({ entry }) => {
+//
+// step turns the card into the finish question: "finish" asks whether an
+// embed-played title was finished, "rate" asks how it was, and "done"
+// confirms the move to Watched with Undo. The question sits beside the
+// link, not inside it, so its buttons work with keyboards and screen readers.
+const ContinueWatchingCard = ({ entry, step = null, onFinished, onNotYet, onRate, onUndo }) => {
   // Detail page consumes `play=1` (and for TV `s`/`e`) to launch the
   // player automatically on the right episode + saved server, so the
   // user can resume from Continue Watching in one click.
@@ -91,7 +96,10 @@ const ContinueWatchingCard = ({ entry }) => {
     ? new Date(entry.releaseDate).getFullYear()
     : null;
 
+  const name = entry.title || "this title";
+
   return (
+    <div className={`cw-card-wrap${step ? " cw-card-wrap--asking" : ""}`}>
     <Link to={link} className="cw-card-link">
       <div
         className={`cw-card${bg ? "" : " cw-card--no-image"}`}
@@ -134,6 +142,52 @@ const ContinueWatchingCard = ({ entry }) => {
         ) : null}
       </div>
     </Link>
+    {step === "finish" && (
+      <div className="cw-ask" role="group" aria-label={`Did you finish ${name}?`}>
+        <p className="cw-ask__title">Did you finish {name}?</p>
+        <div className="cw-ask__row">
+          <button type="button" className="cw-ask__btn cw-ask__btn--primary" onClick={() => onFinished?.(entry)}>
+            Yes, finished
+          </button>
+          <button type="button" className="cw-ask__btn" onClick={() => onNotYet?.(entry)}>
+            Not yet
+          </button>
+        </div>
+      </div>
+    )}
+    {step === "rate" && (
+      <div className="cw-ask" role="group" aria-label={`How was ${name}?`}>
+        <p className="cw-ask__title">How was it?</p>
+        <div className="cw-ask__row">
+          <button type="button" className="cw-ask__btn" onClick={() => onRate?.(entry, "loved")}>
+            <i className="bx bxs-heart" aria-hidden="true"></i>
+            Loved it
+          </button>
+          <button type="button" className="cw-ask__btn" onClick={() => onRate?.(entry, "liked")}>
+            <i className="bx bxs-like" aria-hidden="true"></i>
+            Liked it
+          </button>
+          <button type="button" className="cw-ask__btn" onClick={() => onRate?.(entry, "disliked")}>
+            <i className="bx bxs-dislike" aria-hidden="true"></i>
+            Not for me
+          </button>
+        </div>
+        <button type="button" className="cw-ask__skip" onClick={() => onRate?.(entry, null)}>
+          Skip
+        </button>
+      </div>
+    )}
+    {step === "done" && (
+      <div className="cw-ask" role="group" aria-label={`${name} moved to Watched`}>
+        <p className="cw-ask__title" role="status">Moved to Watched</p>
+        <div className="cw-ask__row">
+          <button type="button" className="cw-ask__btn" onClick={() => onUndo?.(entry)}>
+            Undo
+          </button>
+        </div>
+      </div>
+    )}
+    </div>
   );
 };
 

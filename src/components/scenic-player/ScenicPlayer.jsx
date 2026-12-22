@@ -8,6 +8,10 @@ import { strokeCss, hexToRgba, cueLines } from "./subtitleStyle";
 import { playbackProgress, progressKey } from "../../utils/playbackProgress";
 import { watchedEpisodes } from "../../utils/watchedEpisodes";
 import { continueWatching } from "../../utils/continueWatching";
+import { tasteHistory } from "../../utils/tasteHistory";
+import { addPlayed, playedTotal, isPlaybackStep, finishState } from "../../utils/watchRules";
+import { markTitleWatched, queueFinishQuestion } from "../../utils/watchedActions";
+import { evaluateSeries } from "../../utils/seriesProgress";
 import "./scenic-player.scss";
 
 
@@ -82,6 +86,10 @@ const ScenicPlayer = ({ media, title, subtitle, onFatal, onNext, hasNext }) => {
   const lastSaveRef = useRef(0);
   const didResumeRef = useRef(false);
   const markedRef = useRef(false);
+  const playedRef = useRef([]); // [start, end] ranges that really played
+  const lastTimeRef = useRef(null); // previous timeupdate position
+  const movieWatchedRef = useRef(false); // movie moved to Watched this session
+  const askedRef = useRef(false); // finish question queued this session
   const tapRef = useRef(null); // { time, side } for double-tap seek
   const singleTapTimer = useRef(null);
   const failedRef = useRef({}); // { [src]: true } sources that failed to play
@@ -174,6 +182,12 @@ const ScenicPlayer = ({ media, title, subtitle, onFatal, onNext, hasNext }) => {
     setPendingName("");
     didResumeRef.current = false;
     markedRef.current = false;
+    // Playback counted in earlier sittings carries over.
+    const saved = playbackProgress.get(progressKey(mediaRef.current));
+    playedRef.current = (saved && Array.isArray(saved.played) && saved.played) || [];
+    lastTimeRef.current = null;
+    movieWatchedRef.current = false;
+    askedRef.current = false;
   }, [media?.type, media?.id, media?.season, media?.episode]);
 
   // Load the full source list in the background so the picker shows every
@@ -443,45 +457,77 @@ const ScenicPlayer = ({ media, title, subtitle, onFatal, onNext, hasNext }) => {
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return undefined;
-    // Mark a TV episode watched (adds the tick) once, near the end.
-    const markEpisodeWatched = () => {
-      if (markedRef.current) return;
-      markedRef.current = true;
+    // Count only real playback: small forward steps between timeupdate
+    // events. Seeks and pauses add nothing, and a rewound section is only
+    // counted once.
+    const trackPlayed = () => {
+      const t = v.currentTime;
+      const last = lastTimeRef.current;
+      lastTimeRef.current = t;
+      if (last == null || v.seeking) return;
+      if (isPlaybackStep(t - last, v.playbackRate)) playedRef.current = addPlayed(playedRef.current, last, t);
+    };
+    // Finished for real (90% reached and enough of it played): tick the
+    // episode as played, or move the movie to Watched. Reaching the end by
+    // seeking asks the user instead. Runs once per title.
+    const checkFinished = (ended) => {
       const m = mediaRef.current;
-      if (m?.type === "tv" && m.id != null) watchedEpisodes.markWatched(String(m.id), m.season, m.episode);
+      if (m?.id == null) return;
+      const state = finishState({
+        time: v.currentTime,
+        duration: v.duration,
+        played: playedTotal(playedRef.current),
+        ended,
+      });
+      if (!state) return;
+      if (m.type === "tv") {
+        if (state !== "watched" || markedRef.current) return;
+        markedRef.current = true;
+        watchedEpisodes.markWatched(String(m.id), m.season, m.episode, { source: "player" });
+        evaluateSeries(m.id);
+      } else if (state === "watched") {
+        if (movieWatchedRef.current) return;
+        movieWatchedRef.current = true;
+        // The resume position is cleared when the player closes.
+        markTitleWatched({ id: m.id, mediaType: "movie" }, { source: "auto", keepResume: true });
+        tasteHistory.setAsk("movie", m.id, "rate");
+      } else if (!askedRef.current && !movieWatchedRef.current) {
+        askedRef.current = true;
+        queueFinishQuestion("movie", m.id);
+      }
     };
     const onTime = () => {
       setCurrent(v.currentTime);
       if (v.buffered.length) setBuffered(v.buffered.end(v.buffered.length - 1));
-      if (v.duration && v.currentTime / v.duration > 0.9) markEpisodeWatched();
+      trackPlayed();
+      checkFinished(false);
       const now = Date.now();
       if (now - lastSaveRef.current > 5000 && v.currentTime > 5) {
         lastSaveRef.current = now;
-        playbackProgress.save(progressKey(mediaRef.current), v.currentTime, v.duration);
+        playbackProgress.save(progressKey(mediaRef.current), v.currentTime, v.duration, playedRef.current);
       }
     };
     const onDur = () => setDuration(v.duration || 0);
     const onPlay = () => { setPlaying(true); setStarted(true); };
     const onPause = () => {
       setPlaying(false);
-      if (v.currentTime > 5) playbackProgress.save(progressKey(mediaRef.current), v.currentTime, v.duration);
+      if (v.currentTime > 5) playbackProgress.save(progressKey(mediaRef.current), v.currentTime, v.duration, playedRef.current);
     };
     const onVol = () => { setMuted(v.muted); setVolume(v.volume); };
     const onWaiting = () => setBuffering(true);
     const onPlaying = () => setBuffering(false);
-    // End of title: finished, so clear resume, tick the episode, offer next.
-    // A finished movie (or the final episode of a series) drops off Continue
-    // Watching; a series with more episodes stays and autoplays the next one.
+    // End of title: clear resume, settle whether it was watched, offer next.
+    // A movie that really played moves to Watched (which takes it off
+    // Continue Watching); one that was only skipped to the end stays so its
+    // card can ask. A series with more episodes autoplays the next one.
     const onEnded = () => {
       const m = mediaRef.current;
+      checkFinished(true);
       playbackProgress.clear(progressKey(m));
-      markEpisodeWatched();
       if (m?.id == null) return;
       if (m.type === "tv") {
         if (hasNextRef.current && onNextRef.current) setCountdown(10);
         else continueWatching.remove(m.id, "tv");
-      } else {
-        continueWatching.remove(m.id, "movie");
       }
     };
 
@@ -494,8 +540,11 @@ const ScenicPlayer = ({ media, title, subtitle, onFatal, onNext, hasNext }) => {
     v.addEventListener("playing", onPlaying);
     v.addEventListener("ended", onEnded);
     return () => {
-      if (v.currentTime > 5 && v.duration && v.currentTime < v.duration - 15) {
-        playbackProgress.save(progressKey(mediaRef.current), v.currentTime, v.duration);
+      if (movieWatchedRef.current) {
+        // Watched: drop the resume position and don't write it back.
+        playbackProgress.clear(progressKey(mediaRef.current));
+      } else if (v.currentTime > 5 && v.duration && v.currentTime < v.duration - 15) {
+        playbackProgress.save(progressKey(mediaRef.current), v.currentTime, v.duration, playedRef.current);
       }
       v.removeEventListener("timeupdate", onTime);
       v.removeEventListener("durationchange", onDur);

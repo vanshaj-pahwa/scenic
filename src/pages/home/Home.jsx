@@ -12,24 +12,38 @@ import InfoTooltip from "../../components/info-tooltip/InfoTooltip";
 import ConfirmDialog from "../../components/confirm-dialog/ConfirmDialog";
 import { continueWatching } from "../../utils/continueWatching";
 import FadeIn from "../../components/fade-in/FadeIn";
-import { category, movieType, tvType } from "../../api/tmdbApi";
+import tmdbApi, { category, movieType, tvType } from "../../api/tmdbApi";
+import { tasteHistory } from "../../utils/tasteHistory";
+import { hydrateTaste } from "../../utils/tasteMigration";
 import "./Home.scss";
 
 const Home = () => {
-  const [hasContinue, setHasContinue] = useState(
-    () => continueWatching.getAll().length > 0
-  );
+  // The row also shows when a finish question is waiting, even if the
+  // title itself has already left Continue Watching.
+  const rowHasContent = () =>
+    continueWatching.getAll().length > 0 || Boolean(tasteHistory.getPendingAsk());
+  const [hasContinue, setHasContinue] = useState(rowHasContent);
   const [clearOpen, setClearOpen] = useState(false);
 
   useEffect(() => {
-    const sync = () => setHasContinue(continueWatching.getAll().length > 0);
+    // Only ever turn the row on here: a card answered during this visit
+    // stays until the next one, so the row must not vanish under it.
+    const sync = () => setHasContinue((prev) => prev || rowHasContent());
     sync();
-    return continueWatching.subscribe(sync);
+    const offCw = continueWatching.subscribe(sync);
+    const offTaste = tasteHistory.subscribe(sync);
+    return () => { offCw(); offTaste(); };
+  }, []);
+
+  // Existing users: fill in titles for series known only by id.
+  useEffect(() => {
+    hydrateTaste({ api: tmdbApi }).catch(() => {});
   }, []);
 
   const handleClearContinue = () => setClearOpen(true);
   const confirmClear = () => {
     continueWatching.clear();
+    setHasContinue(false);
     setClearOpen(false);
   };
 

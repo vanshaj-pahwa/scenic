@@ -4,6 +4,7 @@ import VideoPlayerModal from "../../../components/video-player-modal/VideoPlayer
 import { mirrorCountFor, AD_FREE_SERVER, AD_FREE_ENABLED } from "../../../constants/constants";
 import { buildServerUrl } from "../../../utils/serverUrl";
 import useDownloadAvailability from "../../../hooks/useDownloadAvailability";
+import { queueFinishQuestion } from "../../../utils/watchedActions";
 
 const serverKey = (id) => `scenic:movie-server:${id}`;
 
@@ -74,10 +75,18 @@ const VideoPlayer = ({ id, title, overview, year, shouldOpenPlayer, onPlayerOpen
     }
   }, [shouldOpenPlayer, handlePlayButtonClick, onPlayerOpen]);
 
+  // Embeds report no progress, so ask "Did you finish it?" on the Continue
+  // Watching card instead of guessing. Scenic+ knows for itself.
+  const handleClose = () => {
+    const isEmbed = !(AD_FREE_ENABLED && selectedServer === AD_FREE_SERVER);
+    if (isEmbed && id) queueFinishQuestion("movie", id);
+    setIsModalOpen(false);
+  };
+
   return (
     <VideoPlayerModal
       isOpen={isModalOpen}
-      onClose={() => setIsModalOpen(false)}
+      onClose={handleClose}
       serverUrl={serverUrl}
       title={title}
       onServerChange={handleServerSelect}
