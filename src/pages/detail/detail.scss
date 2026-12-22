@@ -773,3 +773,12 @@
         margin-bottom: 1.5rem;
     }
 }
+
+// Watched toggle and rating buttons under the main action row.
+.detail-taste {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.65rem;
+    padding-top: 0.25rem;
+}

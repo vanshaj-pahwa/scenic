@@ -1,0 +1,136 @@
+@use "../../scss/" as *;
+
+// Labelled toggle on the detail page. Same height and radius family as the
+// other buttons in that row.
+.watched-btn--action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    color: $white;
+    font-family: $font-family;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease;
+
+    svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.16);
+    }
+
+    &:focus-visible {
+        outline: 2px solid $white;
+        outline-offset: 2px;
+    }
+
+    // White text needs the darker accent to reach 4.5:1.
+    &.is-on {
+        background: $accent-hover;
+        border-color: $accent-hover;
+    }
+}
+
+// Round check for the Continue Watching card, top right of the image.
+.watched-btn--cw {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: $white;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 180ms ease;
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 7px;
+        border-radius: 8px;
+        background: rgba(20, 20, 20, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+    }
+
+    svg {
+        position: relative;
+        width: 15px;
+        height: 15px;
+    }
+
+    &:hover::before {
+        background: rgba(60, 60, 60, 0.9);
+        border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        &::before {
+            outline: 2px solid $white;
+            outline-offset: 1px;
+        }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        opacity: 0;
+
+        .cw-card-wrap:hover &,
+        &:focus-visible {
+            opacity: 1;
+        }
+    }
+}
+
+.watched-badge {
+    position: absolute;
+    right: $space-2;
+    bottom: $space-2;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: $accent-hover;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    color: $white;
+
+    svg {
+        width: 12px;
+        height: 12px;
+    }
+
+    &__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .watched-btn--action,
+    .watched-btn--cw {
+        transition: none;
+    }
+}

@@ -295,3 +295,17 @@
 .my-list__card-link:hover .my-list__meta h3 {
     color: $white;
 }
+
+// Cards sit in a PosterHost (save and watched bar over the poster).
+.my-list__card-wrap {
+    --poster-hover-scale: 1.04;
+
+    &:hover .my-list__poster {
+        transform: scale(1.04);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    &:hover .my-list__meta h3 {
+        color: $white;
+    }
+}

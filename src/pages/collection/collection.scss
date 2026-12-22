@@ -297,6 +297,7 @@
   }
 
   &__poster {
+    position: relative; // anchors the watched badge
     width: 120px;
     height: 180px;
     border-radius: $border-radius;

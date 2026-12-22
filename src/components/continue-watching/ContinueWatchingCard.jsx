@@ -4,6 +4,7 @@ import apiConfig from "../../api/apiConfig";
 import { watchedEpisodes } from "../../utils/watchedEpisodes";
 import { playbackProgress } from "../../utils/playbackProgress";
 import { detailPath } from "../../utils/slug";
+import "../watched-button/watched-button.scss";
 
 // Landscape (16:9) card used inside Continue Watching. For series we
 // prefer the episode's own still image (so the user sees what they were
@@ -14,7 +15,7 @@ import { detailPath } from "../../utils/slug";
 // embed-played title was finished, "rate" asks how it was, and "done"
 // confirms the move to Watched with Undo. The question sits beside the
 // link, not inside it, so its buttons work with keyboards and screen readers.
-const ContinueWatchingCard = ({ entry, step = null, onFinished, onNotYet, onRate, onUndo }) => {
+const ContinueWatchingCard = ({ entry, step = null, onFinished, onNotYet, onRate, onUndo, onMarkWatched }) => {
   // Detail page consumes `play=1` (and for TV `s`/`e`) to launch the
   // player automatically on the right episode + saved server, so the
   // user can resume from Continue Watching in one click.
@@ -142,6 +143,21 @@ const ContinueWatchingCard = ({ entry, step = null, onFinished, onNotYet, onRate
         ) : null}
       </div>
     </Link>
+    {!step && onMarkWatched && (
+      <button
+        type="button"
+        className="watched-btn watched-btn--cw"
+        aria-pressed={false}
+        aria-label={`Mark ${name} as watched`}
+        title="Mark as watched"
+        onClick={() => onMarkWatched(entry)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6"
+             strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      </button>
+    )}
     {step === "finish" && (
       <div className="cw-ask" role="group" aria-label={`Did you finish ${name}?`}>
         <p className="cw-ask__title">Did you finish {name}?</p>

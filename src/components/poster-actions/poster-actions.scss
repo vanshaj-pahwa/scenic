@@ -1,0 +1,278 @@
+@use "../../scss/" as *;
+
+// Save and watched buttons for poster cards. .poster-host wraps the card;
+// .poster-actions lies exactly over the poster (first child, 2:3) and holds
+// a bottom bar plus the "How was it?" choices.
+.poster-host {
+    position: relative;
+
+    &:hover,
+    &.is-asking {
+        z-index: 10;
+    }
+}
+
+.poster-actions {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    aspect-ratio: var(--poster-ratio, 2 / 3);
+    z-index: 11;
+    border-radius: $border-radius;
+    pointer-events: none;
+    // Follows the poster's own hover zoom.
+    transition: transform 400ms cubic-bezier(0.4, 0, 0.2, 1);
+
+    .poster-host:hover & {
+        transform: scale(var(--poster-hover-scale, 1));
+    }
+
+    &__bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 2px;
+        padding: 0 2px 2px;
+        border-radius: 0 0 $border-radius $border-radius;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
+    }
+
+    &__rating {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        color: $white;
+        font-size: 0.95rem;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+    }
+
+    &__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}
+
+// Both bar buttons share one look: a 44px target with a 30px chip inside.
+.poster-actions__bar .bookmark-btn--bar,
+.watched-btn--bar {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: $white;
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 180ms ease;
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 7px;
+        border-radius: 8px;
+        background: rgba(20, 20, 20, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    svg {
+        position: relative;
+        width: 15px;
+        height: 15px;
+        animation: none;
+    }
+
+    &:hover::before {
+        background: rgba(60, 60, 60, 0.9);
+        border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        &::before {
+            outline: 2px solid $white;
+            outline-offset: 1px;
+        }
+    }
+}
+
+// On: filled with the darker accent so the white icon keeps its contrast.
+.poster-actions__bar .bookmark-btn--bar.is-saved::before,
+.watched-btn--bar.is-on::before {
+    background: $accent-hover;
+    border-color: rgba(255, 255, 255, 0.45);
+}
+
+.watched-btn--bar {
+    margin-left: auto;
+}
+
+.poster-actions__rating + .watched-btn--bar {
+    margin-left: 0;
+}
+
+// Desktop: the bar appears on hover and on keyboard focus. Buttons that
+// are on (saved, watched) stay visible so the state can be seen at a
+// glance. Touch screens have no hover, so everything is always shown.
+@media (hover: hover) and (pointer: fine) {
+    .poster-actions__bar {
+        background: none;
+    }
+
+    .poster-actions__bar .bookmark-btn--bar:not(.is-saved),
+    .watched-btn--bar:not(.is-on) {
+        opacity: 0;
+    }
+
+    .poster-host:hover .poster-actions__bar,
+    .poster-host:focus-within .poster-actions__bar {
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
+
+        .bookmark-btn--bar,
+        .watched-btn--bar {
+            opacity: 1;
+        }
+    }
+}
+
+// A watched poster dims slightly.
+.poster-host.is-watched > a .movie-card,
+.poster-host.is-watched > a .my-list__poster {
+    filter: brightness(0.62) saturate(0.85);
+}
+
+// "How was it?" on the poster itself.
+.poster-prompt {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.4rem;
+    border-radius: $border-radius;
+    background: rgba(8, 8, 12, 0.9);
+    pointer-events: auto;
+    animation: poster-prompt-in 180ms ease-out;
+
+    &__title {
+        margin: 0;
+        font-family: $font-family;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: $white;
+    }
+
+    &__undo {
+        min-height: 44px;
+        padding: 0 0.6rem;
+        border: 0;
+        background: none;
+        color: rgba(255, 255, 255, 0.82);
+        font-family: $font-family;
+        font-size: 0.74rem;
+        font-weight: 600;
+        text-decoration: underline;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid $white;
+            outline-offset: -4px;
+        }
+    }
+}
+
+// The same choices as a small bottom sheet, for posters too narrow to
+// hold them.
+.poster-sheet {
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    z-index: 1200;
+    width: min(100%, 420px);
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.9rem 0.8rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+    border-radius: 14px 14px 0 0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-bottom: 0;
+    background: rgba(18, 18, 22, 0.98);
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
+    animation: poster-sheet-in 200ms ease-out;
+
+    &__name {
+        margin: 0;
+        max-width: 100%;
+        font-family: $font-family;
+        font-size: 0.74rem;
+        color: rgba(255, 255, 255, 0.72);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .rating-buttons {
+        justify-content: center;
+    }
+
+    .rating-buttons__btn {
+        padding: 0 0.6rem;
+        font-size: 0.76rem;
+    }
+}
+
+@keyframes poster-prompt-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes poster-sheet-in {
+    from { transform: translate(-50%, 100%); }
+    to { transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .poster-actions,
+    .poster-actions__bar .bookmark-btn--bar,
+    .watched-btn--bar,
+    .poster-actions__bar .bookmark-btn--bar::before,
+    .watched-btn--bar::before {
+        transition: none;
+    }
+
+    .poster-prompt,
+    .poster-sheet {
+        animation: none;
+    }
+}
+
+// The bar steps aside while the choices cover the poster.
+.poster-host.is-asking .poster-actions__bar {
+    opacity: 0;
+    pointer-events: none;
+
+    .bookmark-btn--bar,
+    .watched-btn--bar {
+        pointer-events: none;
+    }
+}

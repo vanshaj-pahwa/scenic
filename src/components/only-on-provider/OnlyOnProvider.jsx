@@ -9,6 +9,7 @@ import "swiper/css/pagination";
 import tmdbApi from "../../api/tmdbApi";
 import apiConfig from "../../api/apiConfig";
 import Button from "../button/Button";
+import { WatchedBadge } from "../watched-button/WatchedButton";
 import "./only-on-provider.scss";
 
 const SWIPER_BREAKPOINTS = {
@@ -494,6 +495,10 @@ const OnlyOnProvider = ({ mediaType = "tv", limit = 12 }) => {
                     <Button>
                       <i className="bx bx-play"></i>
                     </Button>
+                    <WatchedBadge
+                      mediaType={(item.media_type || mediaType) === "tv" ? "tv" : "movie"}
+                      id={item.id}
+                    />
                     {item.media_type && (
                       <span
                         className={`only-on-provider__media-badge only-on-provider__media-badge--${item.media_type}`}

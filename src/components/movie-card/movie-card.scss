@@ -214,3 +214,27 @@
 .movie-card-link:hover .movie-card__title h3 {
     color: $white;
 }
+
+// The card sits in a PosterHost, which adds the save and watched bar over
+// the poster. Hovering anywhere on the card (including that bar) keeps the
+// poster zoomed, and the bar zooms with it.
+.movie-card-wrap {
+    --poster-hover-scale: 1.05;
+
+    &:hover .movie-card {
+        transform: scale(1.05);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+        z-index: 10;
+
+        &::after {
+            background: rgba(0, 0, 0, 0.3);
+        }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover .movie-card .btn {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+    }
+}

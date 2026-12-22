@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { WatchedBadge } from "../watched-button/WatchedButton";
 import { detailPath } from "../../utils/slug";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, Pagination } from "swiper/modules";
@@ -117,6 +118,7 @@ const TrendingRow = ({
                       {item.vote_average.toFixed(1)}
                     </span>
                   )}
+                  <WatchedBadge mediaType={item.media_type === "tv" ? "tv" : "movie"} id={item.id} />
                   {showRank && (
                     <span className="trending-slide__rank" aria-hidden="true">
                       <span className="trending-slide__rank-number">{rank}</span>

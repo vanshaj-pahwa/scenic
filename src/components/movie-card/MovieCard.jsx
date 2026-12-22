@@ -4,8 +4,9 @@ import './movie-card.scss';
 
 import { Link } from 'react-router-dom';
 
-import Button from '../button/Button';
-import BookmarkButton from '../bookmark-button/BookmarkButton';
+// For the .btn styles used by the play icon below.
+import '../button/Button';
+import PosterHost from '../poster-actions/PosterHost';
 
 import { category } from '../../api/tmdbApi';
 import apiConfig from '../../api/apiConfig';
@@ -26,7 +27,10 @@ const MovieCard = props => {
     const posterPath = item.poster_path || item.backdrop_path;
     const bg = posterPath ? apiConfig.w500Image(posterPath) : null;
 
+    // The save and watched buttons live in PosterHost, beside the link
+    // rather than inside it.
     return (
+        <PosterHost item={item} mediaType={resolvedCategory} className="movie-card-wrap">
         <Link to={link} className="movie-card-link">
             <div
                 className={`movie-card${bg ? '' : ' movie-card--no-poster'}`}
@@ -37,9 +41,10 @@ const MovieCard = props => {
                         {item.title || item.name}
                     </span>
                 )}
-                <Button>
+                {/* Decorative: the whole card is the link, so this is not a button. */}
+                <span className="btn" aria-hidden="true">
                     <i className="bx bx-play"></i>
-                </Button>
+                </span>
                 {item.media_type && (
                     <span className={`movie-card__media-badge movie-card__media-badge--${item.media_type}`}>
                         {item.media_type === 'tv' ? 'Series' : 'Movie'}
@@ -51,11 +56,6 @@ const MovieCard = props => {
                         <span>{item.vote_average?.toFixed(1) || 'N/A'}</span>
                     </div>
                 </div>
-                <BookmarkButton
-                    item={item}
-                    mediaType={resolvedCategory}
-                    variant="card"
-                />
             </div>
             <div className="movie-card__title">
                 <h3>{item.title || item.name}</h3>
@@ -70,6 +70,7 @@ const MovieCard = props => {
                 )}
             </div>
         </Link>
+        </PosterHost>
     );
 }
 

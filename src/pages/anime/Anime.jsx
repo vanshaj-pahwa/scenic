@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useCallback } from "react";
 import tmdbApi, { category } from "../../api/tmdbApi";
+// Grid styles before the card, the same order MovieGrid uses, so the
+// build can keep one stylesheet order across pages.
+import "../../components/movie-grid/movie-grid.scss";
 import MovieCard from "../../components/movie-card/MovieCard";
 import { OutlineButton } from "../../components/button/Button";
 import GlassSelect from "../../components/glass-select/GlassSelect";
@@ -7,7 +10,6 @@ import Loading from "../../components/loading/Loading";
 import { CardGridSkeleton } from "../../components/skeleton/Skeleton";
 import { SORT_OPTIONS, DEFAULT_SORT, sortParamsFor } from "../../utils/sort";
 import "../Catalog.scss";
-import "../../components/movie-grid/movie-grid.scss";
 
 const DESCRIPTION =
   "Step into the world of anime, from epic shonen showdowns to quiet slice-of-life gems. Stream the series capturing fans across the globe.";

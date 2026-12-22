@@ -20,6 +20,10 @@ import { DetailSkeleton } from "../../components/skeleton/Skeleton";
 import useDocumentTitle from "../../hooks/useDocumentTitle";
 import { continueWatching } from "../../utils/continueWatching";
 import { tasteHistory } from "../../utils/tasteHistory";
+import { airedInfoFromDetail } from "../../utils/seriesProgress";
+import useTaste from "../../hooks/useTaste";
+import WatchedButton from "../../components/watched-button/WatchedButton";
+import RatingButtons from "../../components/rating-buttons/RatingButtons";
 import lazyWithRetry from "../../utils/lazyWithRetry";
 
 const SeriesVideoPlayer = lazyWithRetry(() => import("./SeriesVideoPlayer/SeriesVideoPlayer"));
@@ -31,6 +35,7 @@ const Detail = () => {
   const navigate = useNavigate();
   const [item, setItem] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const taste = useTaste(category === "tv" ? "tv" : "movie", id);
   const videoPlayerRef = useRef(null);
 
   // Continue Watching deep links: ?play=1 (and ?s=&e= for series).
@@ -304,6 +309,17 @@ const Detail = () => {
 
   if (!item) return null;
 
+  const tasteEntry = {
+    id: item.id,
+    mediaType: category === "tv" ? "tv" : "movie",
+    title: item.title || item.name || "",
+    posterPath: item.poster_path || null,
+  };
+  // For a series: how many episodes have aired, so a later season shows up
+  // as new episodes on the Watched tab.
+  const airedInfo = category === "tv" ? airedInfoFromDetail(item) : null;
+  const airedCount = airedInfo ? airedInfo.count : null;
+
   const backgroundImage = apiConfig.originalImage(
     item.backdrop_path || item.poster_path
   );
@@ -488,6 +504,14 @@ const Detail = () => {
               >
                 {shareSuccess ? <CheckIcon /> : <ShareIcon />}
               </button>
+            </div>
+            <div className="detail-taste stagger-5">
+              <WatchedButton entry={tasteEntry} airedCount={airedCount} />
+              <RatingButtons
+                rating={taste ? taste.rating : null}
+                onRate={(value) => tasteHistory.setRating(tasteEntry, value)}
+                label={`Rate ${tasteEntry.title}`}
+              />
             </div>
             <div className="cast stagger-6">
               <div className="section__header">

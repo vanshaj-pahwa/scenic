@@ -6,6 +6,7 @@ import { continueWatching } from "../../utils/continueWatching";
 import { watchedEpisodes } from "../../utils/watchedEpisodes";
 import { tasteHistory } from "../../utils/tasteHistory";
 import {
+  markTitleWatched,
   answerFinished,
   answerNotYet,
   answerRating,
@@ -91,6 +92,12 @@ const ContinueWatching = () => {
     hold(entry, "rate");
     answerFinished(entry.mediaType, entry.id);
   };
+  // The check on a card: move the title to Watched, then ask how it was.
+  // For a series this marks the whole series.
+  const handleMarkWatched = (entry) => {
+    hold(entry, "rate");
+    markTitleWatched(entry, { source: "manual" });
+  };
   const handleNotYet = (entry) => answerNotYet(entry.mediaType, entry.id);
   const handleRate = (entry, rating) => {
     hold(entry, "done");
@@ -134,6 +141,7 @@ const ContinueWatching = () => {
               onNotYet={handleNotYet}
               onRate={handleRate}
               onUndo={handleUndo}
+              onMarkWatched={handleMarkWatched}
             />
           </SwiperSlide>
         ))}

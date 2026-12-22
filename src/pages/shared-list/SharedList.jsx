@@ -6,7 +6,7 @@ import tmdbApi from "../../api/tmdbApi";
 import apiConfig from "../../api/apiConfig";
 import { watchlist } from "../../utils/watchlist";
 import { decodeList } from "../../utils/shareList";
-import BookmarkButton from "../../components/bookmark-button/BookmarkButton";
+import PosterHost from "../../components/poster-actions/PosterHost";
 import { CardGridSkeleton } from "../../components/skeleton/Skeleton";
 import useDocumentTitle from "../../hooks/useDocumentTitle";
 import "../my-list/my-list.scss";
@@ -35,6 +35,7 @@ const SharedCard = ({ item }) => {
   };
 
   return (
+    <PosterHost item={toggleItem} mediaType={item.mediaType} className="my-list__card-wrap">
     <Link to={detailPath(item.mediaType, item.id, item.title || item.name)} className="my-list__card-link">
       <div className="my-list__card">
         <div
@@ -55,7 +56,6 @@ const SharedCard = ({ item }) => {
               {item.voteAverage.toFixed(1)}
             </span>
           ) : null}
-          <BookmarkButton item={toggleItem} mediaType={item.mediaType} variant="card" />
         </div>
         <div className="my-list__meta">
           <h3>{item.title}</h3>
@@ -63,6 +63,7 @@ const SharedCard = ({ item }) => {
         </div>
       </div>
     </Link>
+    </PosterHost>
   );
 };
 

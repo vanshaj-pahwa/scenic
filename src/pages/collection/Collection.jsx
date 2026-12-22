@@ -6,6 +6,7 @@ import apiConfig from "../../api/apiConfig";
 import Loading from "../../components/loading/Loading";
 import useDocumentTitle from "../../hooks/useDocumentTitle";
 import "./collection.scss";
+import { WatchedBadge } from "../../components/watched-button/WatchedButton";
 
 const yearOf = (date) => (date ? date.slice(0, 4) : "");
 
@@ -110,6 +111,7 @@ const Collection = () => {
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <span className="collection-row__poster">
+                    <WatchedBadge mediaType="movie" id={item.id} />
                     {poster ? (
                       <img
                         src={apiConfig.w500Image(poster)}

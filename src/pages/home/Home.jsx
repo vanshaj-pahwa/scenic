@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+// MovieList first: it fixes the order of the shared carousel and card
+// styles, which the build checks across pages.
+import MovieList from "../../components/movie-list/MovieList";
 import { OutlineButton } from "../../components/button/Button";
 import HeroSlide from "../../components/hero-slide/HeroSlide";
-import MovieList from "../../components/movie-list/MovieList";
 import TrendingRow from "../../components/trending-row/TrendingRow";
 import OnlyOnProvider from "../../components/only-on-provider/OnlyOnProvider";
 import HiddenGems from "../../components/hidden-gems/HiddenGems";
