@@ -37,11 +37,49 @@ export const progressKey = (media) => {
 export const playbackProgress = {
   get: (key) => (key ? read()[key] || null : null),
 
-  save: (key, time, duration) => {
+  // played: [start, end] ranges that really played (see watchRules).
+  save: (key, time, duration, played) => {
     if (!key || !Number.isFinite(time) || !Number.isFinite(duration) || duration < 1) return;
     const data = read();
     data[key] = { time, duration, at: Date.now() };
+    if (Array.isArray(played) && played.length) data[key].played = played;
     write(data);
+  },
+
+  // All resume records of a title (one for a movie, one per episode for a
+  // series), keyed as stored.
+  entriesFor: (mediaType, id) => {
+    const data = read();
+    const out = {};
+    for (const k of Object.keys(data)) {
+      if (mediaType === "tv" ? k.startsWith(`tv:${id}:`) : k === `movie:${id}`) out[k] = data[k];
+    }
+    return out;
+  },
+
+  clearFor: (mediaType, id) => {
+    const data = read();
+    let changed = false;
+    for (const k of Object.keys(data)) {
+      if (mediaType === "tv" ? k.startsWith(`tv:${id}:`) : k === `movie:${id}`) {
+        delete data[k];
+        changed = true;
+      }
+    }
+    if (changed) write(data);
+  },
+
+  // Put records back after an undo. A record written since `since` (for
+  // example from another tab) is newer, so it is kept.
+  restore: (entries, since = 0) => {
+    const data = read();
+    let changed = false;
+    for (const k of Object.keys(entries || {})) {
+      if (data[k] && (data[k].at || 0) > since) continue;
+      data[k] = entries[k];
+      changed = true;
+    }
+    if (changed) write(data);
   },
 
   clear: (key) => {

@@ -55,6 +55,25 @@ export const watchlist = {
     return true;
   },
 
+  // Position and entry of a title, or null. Used to undo a removal.
+  locate: (id, mediaType) => {
+    const k = keyOf(id, mediaType);
+    const list = read();
+    const index = list.findIndex((it) => keyOf(it.id, it.mediaType) === k);
+    return index === -1 ? null : { entry: list[index], index };
+  },
+
+  // Put a removed entry back where it was. A copy that is already there
+  // (added again since, maybe in another tab) is newer, so it wins.
+  restore: (entry, index = 0) => {
+    const list = read();
+    const k = keyOf(entry.id, entry.mediaType);
+    if (list.some((it) => keyOf(it.id, it.mediaType) === k)) return;
+    const at = Math.max(0, Math.min(index, list.length));
+    list.splice(at, 0, entry);
+    write(list);
+  },
+
   subscribe: (handler) => {
     window.addEventListener(EVENT, handler);
     // Also fire when another tab mutates storage

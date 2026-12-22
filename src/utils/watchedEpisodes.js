@@ -5,10 +5,14 @@
 // Shape:
 //   {
 //     [seriesId]: {
-//       episodes: { "S1E1": { watchedAt }, "S2E5": { watchedAt } },
+//       episodes: { "S1E1": { watchedAt, source }, "S2E5": { watchedAt } },
 //       lastWatched: { season, episode, episodeName, at }
 //     }
 //   }
+//
+// source says how an episode got marked: "open" (the player was opened on
+// it), "player" (it really played to the end) or "manual" (the user said
+// so). Records without a source count as "open".
 
 const KEY = "scenic:watched-episodes";
 const EVENT = "scenic:watched-episodes-changed";
@@ -34,7 +38,22 @@ const write = (data) => {
 
 const epKey = (season, episode) => `S${season}E${episode}`;
 
+const SOURCE_RANK = { open: 0, player: 1, manual: 2 };
+export const episodeSource = (record) =>
+  record ? (SOURCE_RANK[record.source] != null ? record.source : "open") : null;
+// A source is never downgraded: re-marking on open keeps "player".
+const strongerSource = (prev, next) => {
+  const a = episodeSource(prev) || "open";
+  const b = SOURCE_RANK[next] != null ? next : "open";
+  return prev && SOURCE_RANK[a] > SOURCE_RANK[b] ? a : b;
+};
+
 export const watchedEpisodes = {
+  getAll: () => read(),
+
+  // Episode records for one series, e.g. { "S1E1": { watchedAt, source } }
+  getSeries: (seriesId) => read()[seriesId]?.episodes || {},
+
   isWatched: (seriesId, season, episode) => {
     const all = read();
     return Boolean(all[seriesId]?.episodes?.[epKey(season, episode)]);
@@ -48,7 +67,8 @@ export const watchedEpisodes = {
     if (series.episodes[k]) {
       delete series.episodes[k];
     } else {
-      series.episodes[k] = { watchedAt: Date.now(), ...meta };
+      // Ticking the chip is the user saying they watched it.
+      series.episodes[k] = { watchedAt: Date.now(), ...meta, source: "manual" };
     }
     all[seriesId] = series;
     write(all);
@@ -58,10 +78,24 @@ export const watchedEpisodes = {
   markWatched: (seriesId, season, episode, meta = {}) => {
     const all = read();
     const series = all[seriesId] || { episodes: {}, lastWatched: null };
-    series.episodes[epKey(season, episode)] = {
+    const k = epKey(season, episode);
+    const prev = series.episodes[k];
+    series.episodes[k] = {
+      ...prev,
       watchedAt: Date.now(),
       ...meta,
+      source: strongerSource(prev, meta.source),
     };
+    all[seriesId] = series;
+    write(all);
+  },
+
+  // Put one episode record back as it was (null removes it). Used by Undo.
+  setEpisode: (seriesId, season, episode, record) => {
+    const all = read();
+    const series = all[seriesId] || { episodes: {}, lastWatched: null };
+    if (record) series.episodes[epKey(season, episode)] = record;
+    else delete series.episodes[epKey(season, episode)];
     all[seriesId] = series;
     write(all);
   },
