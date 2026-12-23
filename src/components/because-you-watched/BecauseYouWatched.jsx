@@ -8,15 +8,17 @@ import tmdbApi, { category } from "../../api/tmdbApi";
 import MovieCard from "../movie-card/MovieCard";
 import { continueWatching } from "../../utils/continueWatching";
 import { watchlist } from "../../utils/watchlist";
+import { tasteHistory } from "../../utils/tasteHistory";
 import "../movie-list/movie-list.scss";
 import "./because-you-watched.scss";
 
 const keyOf = (mediaType, id) => `${mediaType}:${id}`;
 
 // "Because you watched X" - personalized recommendations from the user's own
-// activity. The source title rotates among the few most-recent Continue
-// Watching items (falling back to My List) each time Home mounts, so the row
-// stays fresh. Anything already being watched or saved is filtered out.
+// activity. The source title rotates among the few most recent titles the
+// user watched or is watching (falling back to My List) each time Home
+// mounts, so the row stays fresh. Anything already watched, rated, hidden,
+// in progress or saved is filtered out.
 const BecauseYouWatched = ({ limit = 20, poolSize = 5 }) => {
   const [source, setSource] = useState(null);
   const [items, setItems] = useState([]);
@@ -25,18 +27,28 @@ const BecauseYouWatched = ({ limit = 20, poolSize = 5 }) => {
   useEffect(() => {
     const continueList = continueWatching.getAll();
     const savedList = watchlist.getAll();
-    // Prefer Continue Watching (a stronger signal than a saved-for-later item).
-    const fromContinue = continueList.length > 0;
-    const pool = (fromContinue ? continueList : savedList).slice(0, poolSize);
+    const taste = tasteHistory.getAll();
+    // Finished titles (unless rated "Not for me") and titles in progress,
+    // most recent first. Marking a title watched takes it out of Continue
+    // Watching, so without the watch history this row would go empty.
+    const recent = [
+      ...taste.filter((e) => e.watchedAt && e.rating !== "disliked").map((e) => ({ ...e, at: e.watchedAt })),
+      ...continueList.map((e) => ({ ...e, at: e.openedAt || 0 })),
+    ].sort((a, b) => b.at - a.at);
+    // Prefer those (a stronger signal than a saved-for-later item).
+    const fromContinue = recent.length > 0;
+    const pool = (fromContinue ? recent : savedList).slice(0, poolSize);
     if (pool.length === 0) return undefined;
 
     const picked = pool[Math.floor(Math.random() * pool.length)];
     if (!picked || picked.id == null) return undefined;
 
-    // Don't recommend titles the user already watches or has saved.
+    // Don't recommend titles the user already watches, has saved, has
+    // watched or rated, or asked not to see.
     const exclude = new Set([
       ...continueList.map((it) => keyOf(it.mediaType, it.id)),
       ...savedList.map((it) => keyOf(it.mediaType, it.id)),
+      ...taste.filter((e) => e.watchedAt || e.rating || e.hidden).map((e) => keyOf(e.mediaType, e.id)),
     ]);
 
     let cancelled = false;
