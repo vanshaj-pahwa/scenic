@@ -4,7 +4,10 @@ import "@testing-library/jest-dom";
 import { MemoryRouter, Routes, Route, matchRoutes } from "react-router-dom";
 
 // The page talks to TMDB only for background upkeep; keep the network out.
-jest.mock("../../api/tmdbApi", () => ({ __esModule: true, default: { detail: jest.fn(() => Promise.reject(new Error("offline"))) } }));
+jest.mock("../../api/tmdbApi", () => {
+  const offline = () => Promise.reject(new Error("offline"));
+  return { __esModule: true, default: { detail: offline, discover: offline, trending: offline } };
+});
 jest.mock("../../components/glass-select/GlassSelect", () => ({ options, value, onChange, ariaLabel }) => (
   <select aria-label={ariaLabel} value={value} onChange={(e) => onChange(e.target.value)}>
     {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

@@ -1,0 +1,102 @@
+@use "../../scss/" as *;
+
+.starter-picker {
+    margin-bottom: $space-8;
+
+    &__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: $space-4;
+
+        h2 {
+            margin: 0 0 0.2rem;
+        }
+
+        p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: $txt-muted;
+        }
+    }
+
+    &__go {
+        min-height: 44px;
+        padding: 0 1.2rem;
+        border: 0;
+        border-radius: 8px;
+        background: $accent-hover;
+        color: $white;
+        font-family: $font-family;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+
+        &:disabled {
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.7);
+            cursor: default;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $white;
+            outline-offset: 2px;
+        }
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 0.6rem;
+
+        @media (max-width: 1100px) { grid-template-columns: repeat(6, 1fr); }
+        @media (max-width: 600px) { grid-template-columns: repeat(4, 1fr); }
+        @media (max-width: 380px) { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    &__tile {
+        position: relative;
+        display: block;
+        width: 100%;
+        padding: 150% 0 0;
+        border: 2px solid transparent;
+        border-radius: $border-radius;
+        background-color: $surface-bg;
+        background-size: cover;
+        background-position: center;
+        cursor: pointer;
+        transition: border-color 150ms ease, opacity 150ms ease;
+
+        &:focus-visible {
+            outline: 2px solid $white;
+            outline-offset: 2px;
+        }
+
+        &.is-on {
+            border-color: $accent-color;
+        }
+    }
+
+    &__check {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: $accent-hover;
+        color: $white;
+        font-size: 1.1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .starter-picker__tile {
+        transition: none;
+    }
+}

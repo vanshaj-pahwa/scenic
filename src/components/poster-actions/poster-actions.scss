@@ -63,6 +63,7 @@
 
 // Both bar buttons share one look: a 44px target with a 30px chip inside.
 .poster-actions__bar .bookmark-btn--bar,
+.hide-btn--bar,
 .watched-btn--bar {
     position: relative;
     display: inline-flex;
@@ -135,6 +136,7 @@
     }
 
     .poster-actions__bar .bookmark-btn--bar:not(.is-saved),
+    .hide-btn--bar,
     .watched-btn--bar:not(.is-on) {
         opacity: 0;
     }
@@ -144,6 +146,7 @@
         background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
 
         .bookmark-btn--bar,
+        .hide-btn--bar,
         .watched-btn--bar {
             opacity: 1;
         }
@@ -272,6 +275,7 @@
     pointer-events: none;
 
     .bookmark-btn--bar,
+    .hide-btn--bar,
     .watched-btn--bar {
         pointer-events: none;
     }

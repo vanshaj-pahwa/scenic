@@ -39,7 +39,7 @@ Stream movies, TV series, and anime from various publicly available servers, for
 
 Scenic is a web app for finding and watching movies, TV series, and anime. It uses [The Movie Database (TMDB)](https://www.themoviedb.org) for data, understands plain-language search such as "punjabi movies", "movies like inception", or "directed by nolan", plays trailers inline, and remembers what you were watching.
 
-There is no sign-up and no backend database. Your watchlist, continue-watching history, and episode progress are stored in the browser with `localStorage`. Movie and TV detail pages are rendered at the edge so links preview correctly and search engines can read them; the rest of the app is a single-page app.
+There is no sign-up and no backend database. Your watchlist, watch history, ratings, continue-watching list, and episode progress are stored in the browser with `localStorage`, and recommendations are computed in the browser from them. Movie and TV detail pages are rendered at the edge so links preview correctly and search engines can read them; the rest of the app is a single-page app.
 
 ## Features
 
@@ -71,9 +71,12 @@ There is no sign-up and no backend database. Your watchlist, continue-watching h
 
 ### Personalization (browser-local, no account)
 
-- My List: bookmark anything to a watchlist that persists locally and updates everywhere in the app at once, with undo on removal.
+- My List: bookmark anything to a watchlist that persists locally and updates everywhere in the app at once, with undo on removal. It has two tabs, To watch and Watched.
+- Watched: titles move here when you finish them in the Scenic+ player (90% played), when you tap the check on a poster, or when you mark a whole series or a single season from its page. Embedded players report no progress, so the Continue Watching card asks whether you finished. Rate a watched title Loved it, Liked it, or Not for me; everything can be undone.
 - Continue Watching: recently opened titles resume on the home page and remember the exact season and episode you stopped on, with a progress bar.
-- Because You Watched: recommendations based on your recent activity.
+- Picked for you: recommendations computed in the browser from what you watched, rated, and saved, each with a short reason such as "Like Drishyam: in Hindi, viewers also liked it". "Not interested" hides a title without counting as a dislike.
+- Because You Watched: picks from the title you watched most recently, from the same engine, never repeating "Picked for you".
+- With nothing to go on, a "Pick 3 you liked" starter replaces fake personalization. "Reset recommendations" clears ratings and hidden titles but keeps the watch history.
 
 ### Interface
 
@@ -93,7 +96,7 @@ There is no sign-up and no backend database. Your watchlist, continue-watching h
 | Animation | [Framer Motion](https://www.framer.com/motion/), [Swiper](https://swiperjs.com), CSS transitions |
 | Data | [TMDB API](https://developer.themoviedb.org) |
 | HTTP | [Axios](https://axios-http.com) with interceptors |
-| Browser APIs | Web Speech (voice search), `localStorage` (watchlist, history, progress) |
+| Browser APIs | Web Speech (voice search), `localStorage` (watchlist, watch history, ratings, progress), IndexedDB (recommendation cache) |
 | Hosting and edge functions | [Cloudflare Pages](https://developers.cloudflare.com/pages/) with [Pages Functions](https://developers.cloudflare.com/pages/functions/) for the TMDB proxy, detail-page rendering, sitemap, and download proxy |
 | Icons | [Boxicons](https://boxicons.com), [Font Awesome](https://fontawesome.com) |
 
@@ -190,7 +193,8 @@ flowchart LR
 ```
 
 - `src/api` holds `axiosClient`, `apiConfig`, and `tmdbApi`; all TMDB access goes through here.
-- `src/utils` powers search and persistence: `parseSmartQuery` and `searchResolver` turn a plain-language query into TMDB calls, and `watchlist`, `continueWatching`, and `watchedEpisodes` are small `localStorage` stores that emit an event on change so every component stays in sync.
+- `src/utils` powers search and persistence: `parseSmartQuery` and `searchResolver` turn a plain-language query into TMDB calls, and `watchlist`, `continueWatching`, `watchedEpisodes`, and `tasteHistory` are small `localStorage` stores that emit an event on change so every component stays in sync. `tasteHistory` (key `scenic:taste`) is the single record of what was opened, watched, rated, or hidden.
+- `src/recommender` is the recommendation engine: pure functions with the API, clock, cache, and random source passed in. It weighs ratings and watches (with decay), compares candidates with individual seeds on keywords, makers, cast, genres, language, and decade, and re-ranks for variety. A cold load makes at most 45 TMDB requests (5 at a time) and a warm load makes none; normalized features are cached in IndexedDB for 7 days and the final list for 6 hours. `src/utils/recommendations.js` and the `useRecommendations` hook share one result between Home and the Watched tab.
 - `src/hooks` holds reusable behavior: search suggestions, the typewriter placeholder, document title, download availability, and keyboard navigation.
 - `functions/` holds the Pages Functions, routed by file path: `movie/[id].js` and `tv/[id].js` inject per-title meta tags and JSON-LD, `sitemap.xml.js` builds the sitemap, and `api/` has the TMDB, download, stream, and subtitle endpoints.
 - `lib/` holds the code those functions share, such as `page.js` (detail-page rendering) and `env.js` (reads the Pages environment per request).
@@ -275,6 +279,7 @@ DOWNLOAD_BASE_URL=https://your-download-backend.example.com
 | `npm start` | Run the dev server at localhost:3000 |
 | `npm run build` | Production build into `build/` |
 | `npm test` | Run the test runner |
+| `node scripts/eval-recommender.mjs` | Dev only: measure the recommender (leave-one-out hit rate at 20) against saved fixtures, next to the previous row's logic and a popularity list |
 | `CI=true npm run build` | Build with warnings treated as errors |
 | `npx wrangler pages dev build` | Serve the production build with the Pages Functions locally |
 | `npx wrangler pages deploy build --project-name scenic-stream` | Deploy the build to Cloudflare Pages |
@@ -290,7 +295,8 @@ DOWNLOAD_BASE_URL=https://your-download-backend.example.com
 | `/movie/:id`, `/tv/:id` | Detail page and player (rendered meta) |
 | `/collection/:id` | Franchise watch-order page |
 | `/person/:id` | Cast or crew member with filmography |
-| `/my-list` | Saved watchlist |
+| `/my-list` | Saved watchlist (To watch) |
+| `/my-list/watched` | Watch history and recommendations |
 | `/search`, `/search/:keyword` | Search results (title, voice, or plain language) |
 
 ## SEO and performance

@@ -30,7 +30,12 @@ const MovieCard = props => {
     // The save and watched buttons live in PosterHost, beside the link
     // rather than inside it.
     return (
-        <PosterHost item={item} mediaType={resolvedCategory} className="movie-card-wrap">
+        <PosterHost
+            item={item}
+            mediaType={resolvedCategory}
+            className={`movie-card-wrap${props.highlight ? ' movie-card-wrap--fresh' : ''}`}
+            onHide={props.onHide}
+        >
         <Link to={link} className="movie-card-link">
             <div
                 className={`movie-card${bg ? '' : ' movie-card--no-poster'}`}
@@ -59,7 +64,12 @@ const MovieCard = props => {
             </div>
             <div className="movie-card__title">
                 <h3>{item.title || item.name}</h3>
-                {props.subtitleOverride ? (
+                {props.reason ? (
+                    // Why this title was picked, from the engine's score.
+                    <p className="movie-card__reason" title={props.reason}>
+                        {props.reason}
+                    </p>
+                ) : props.subtitleOverride ? (
                     <p className="movie-card__year movie-card__year--accent">
                         {props.subtitleOverride}
                     </p>

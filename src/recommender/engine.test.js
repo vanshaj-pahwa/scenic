@@ -395,3 +395,52 @@ test("the taste signature ignores drifting weights but not what the signals are"
   expect(sig([s("movie:1", "liked", 2)])).not.toBe(sig([s("movie:1", "loved", 3)]));
   expect(sig([s("movie:1", "liked", 2)])).not.toBe(sig([s("movie:1", "liked", 2)], ["movie:9"]));
 });
+
+describe("picks from one title", () => {
+  test("come from that title only, with the whole taste still excluded", async () => {
+    const { run } = setup();
+    const res = await run({ taste: [...three, { id: 22, mediaType: "tv", watchedAt: NOW, watchedSource: "auto" }], onlySeed: "tv:2" });
+    expect(res.status).toBe("ok");
+    expect(res.items.length).toBeGreaterThan(0);
+    expect(res.items.every((it) => it.mainSeed.key === "tv:2" && !it.explore)).toBe(true);
+    expect(keys(res)).not.toContain("tv:22");
+    expect(keys(res)).not.toContain("movie:1");
+  });
+
+  test("a title rated Not for me gives no picks, and says why", async () => {
+    const { run, calls } = setup();
+    const res = await run({ taste: [liked(A), liked(HORROR, NOW, "disliked")], onlySeed: "movie:5" });
+    expect(res).toMatchObject({ status: "disliked", items: [] });
+    expect(calls.detail.length).toBe(0);
+  });
+
+  test("works for a title that no longer counts as a signal", async () => {
+    const { run } = setup();
+    const res = await run({ resetAt: NOW - DAY, taste: [{ id: 1, mediaType: "movie", title: "Seed Thriller", watchedAt: NOW - 9 * DAY, watchedSource: "auto" }], onlySeed: "movie:1" });
+    expect(res.status).toBe("ok");
+    expect(keys(res)).toContain("movie:11");
+  });
+
+  test("has its own cache entry and never replaces the main list", async () => {
+    const { run, calls } = setup();
+    const main = await run({ taste: three });
+    const one = await run({ taste: three, onlySeed: "movie:3" });
+    expect(keys(one)).not.toEqual(keys(main));
+    const before = calls.detail.length + calls.discover.length;
+    expect(keys(await run({ taste: three }))).toEqual(keys(main));
+    expect(keys(await run({ taste: three, onlySeed: "movie:3" }))).toEqual(keys(one));
+    expect(calls.detail.length + calls.discover.length).toBe(before);
+  });
+
+  test("respects a tighter request budget", async () => {
+    const { run } = setup();
+    const res = await run({ taste: three, onlySeed: "movie:1", config: { budget: { maxRequests: 3 } } });
+    expect(res.stats.requests).toBeLessThanOrEqual(3);
+    expect(res.items.length).toBeGreaterThan(0);
+  });
+
+  test("an unknown title is a cold result", async () => {
+    const { run } = setup();
+    expect((await run({ taste: three, onlySeed: "movie:999" })).status).toBe("cold");
+  });
+});

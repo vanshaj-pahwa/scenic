@@ -12,6 +12,7 @@ import ContinueWatching from "../../components/continue-watching/ContinueWatchin
 import BecauseYouWatched from "../../components/because-you-watched/BecauseYouWatched";
 import InfoTooltip from "../../components/info-tooltip/InfoTooltip";
 import ConfirmDialog from "../../components/confirm-dialog/ConfirmDialog";
+import PickedForYou from "../../components/picked-for-you/PickedForYou";
 import { continueWatching } from "../../utils/continueWatching";
 import FadeIn from "../../components/fade-in/FadeIn";
 import tmdbApi, { category, movieType, tvType } from "../../api/tmdbApi";
@@ -95,6 +96,10 @@ const Home = () => {
             </div>
           </FadeIn>
         )}
+
+        <FadeIn delay={125}>
+          <PickedForYou />
+        </FadeIn>
 
         <FadeIn delay={130}>
           <BecauseYouWatched />

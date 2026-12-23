@@ -80,6 +80,9 @@ export const recommend = async ({
   signal = null,
   config: overrides,
   debug = false,
+  // "movie:123": only this title's picks ("Because you watched X"). The
+  // exclusions still come from the whole taste.
+  onlySeed = null,
 } = {}) => {
   const config = mergeConfig(overrides);
   const signals = buildSignals({ taste, saved, episodes, continueList, resetAt, now, config });
@@ -87,11 +90,28 @@ export const recommend = async ({
   const day = dayStamp(now);
   const stats = { requests: 0, failed: 0, skipped: 0, fromCache: false };
 
-  if (signals.seeds.length === 0) {
+  let seedSignals = signals.seeds;
+  if (onlySeed) {
+    // Rated "Not for me": there is nothing to recommend from it.
+    if (signals.dislikes.some((d) => d.key === onlySeed)) {
+      return { status: "disliked", items: [], seeds: [], stats, signature };
+    }
+    const found = signals.seeds.find((s) => s.key === onlySeed);
+    const entry = taste.find((e) => e && keyOf(e.mediaType, Number(e.id)) === onlySeed);
+    // A title that no longer counts as a signal (old, or from before a
+    // reset) can still be asked about directly.
+    seedSignals = found
+      ? [found]
+      : entry
+        ? [{ key: onlySeed, id: Number(entry.id), mediaType: entry.mediaType, title: entry.title || "", posterPath: entry.posterPath || null, weight: 1, kind: "watched" }]
+        : [];
+  }
+  if (seedSignals.length === 0) {
     return { status: "cold", items: [], seeds: [], stats, signature };
   }
 
-  const warm = await readFresh(cache, RESULT_KEY, config.cache.resultTtl, now);
+  const resultKey = onlySeed ? `${RESULT_KEY}:${onlySeed}` : RESULT_KEY;
+  const warm = await readFresh(cache, resultKey, config.cache.resultTtl, now);
   if (warm && warm.signature === signature && warm.day === day && Array.isArray(warm.items)) {
     return { ...warm, stats: { ...stats, fromCache: true } };
   }
@@ -118,7 +138,7 @@ export const recommend = async ({
   const fallback = async (reason) => {
     Object.assign(stats, fetcher.stats);
     if (signal && signal.aborted) return { status: "aborted", items: [], seeds: [], stats, signature };
-    const last = await readFresh(cache, LAST_GOOD_KEY, Infinity, now);
+    const last = onlySeed ? null : await readFresh(cache, LAST_GOOD_KEY, Infinity, now);
     if (last && Array.isArray(last.items) && last.items.length) {
       const items = last.items.filter((it) => it && !signals.exclude.has(it.key));
       return { ...last, status: "stale", items, stats, signature, reason };
@@ -127,7 +147,7 @@ export const recommend = async ({
   };
 
   // 1. Seeds and dislikes.
-  const wantedSeeds = signals.seeds.slice(0, config.seeds.fetch);
+  const wantedSeeds = seedSignals.slice(0, config.seeds.fetch);
   const wantedDislikes = signals.dislikes.slice(0, config.seeds.dislikes);
   await Promise.all([...wantedSeeds, ...wantedDislikes].map((s) => loadFeature(s.mediaType, s.id)));
   const withTitle = (s) => ({ ...s, title: s.title || featureOf(s.key).title });
@@ -150,7 +170,9 @@ export const recommend = async ({
   const simList = makeSimilarity(config.features, "list");
 
   const seeds = selectSeeds(loadedSeeds, vec, simFull, config.seeds);
-  const fewSeeds = seeds.length <= 2;
+  // One or two seeds are blended with well-rated titles. Not when a single
+  // title was asked for on purpose.
+  const fewSeeds = seeds.length <= 2 && !onlySeed;
   const maxWeight = Math.max(...seeds.map((s) => s.weight));
   // Share of the seed weight per original language.
   const langShares = new Map();
@@ -263,13 +285,14 @@ export const recommend = async ({
 
   const result = {
     status: fewSeeds ? "few" : "ok",
+    onlySeed,
     items: ordered.map(toPick),
     seeds: seeds.map((s) => ({ key: s.key, id: s.id, mediaType: s.mediaType, title: s.title, posterPath: s.posterPath || featureOf(s.key).posterPath, kind: s.kind, weight: Math.round(s.weight * 100) / 100 })),
     signature,
     day,
   };
-  await put(cache, RESULT_KEY, result, now);
-  await put(cache, LAST_GOOD_KEY, result, now);
+  await put(cache, resultKey, result, now);
+  if (!onlySeed) await put(cache, LAST_GOOD_KEY, result, now);
   if (debug) {
     // For the evaluation script: where each candidate got to.
     const byScore = [...scored].sort((a, b) => b.score - a.score);

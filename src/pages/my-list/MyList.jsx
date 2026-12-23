@@ -4,8 +4,12 @@ import { detailPath } from "../../utils/slug";
 import toast from "react-hot-toast";
 import { watchlist } from "../../utils/watchlist";
 import { buildShareText } from "../../utils/shareList";
-import PosterHost from "../../components/poster-actions/PosterHost";
+// Import order matters here: the build keeps one stylesheet order across
+// pages (card styles, then the tooltip, then the picks section).
+import "../../components/movie-card/MovieCard";
 import InfoTooltip from "../../components/info-tooltip/InfoTooltip";
+import WatchedPicks from "./WatchedPicks";
+import PosterHost from "../../components/poster-actions/PosterHost";
 import { ShareIcon, CheckIcon } from "../../assets/icons/ShareIcon";
 import GlassSelect from "../../components/glass-select/GlassSelect";
 import apiConfig from "../../api/apiConfig";
@@ -179,6 +183,10 @@ const WatchedTab = ({ watched }) => {
 
   if (watched.length === 0) {
     return (
+      <>
+      {/* With nothing watched, the picks still work from ratings, and the
+          starter picker gets them going. */}
+      <WatchedPicks watched={watched} />
       <div className="my-list__empty">
         <p className="my-list__empty-headline">Nothing watched yet</p>
         <p className="my-list__empty-sub">
@@ -188,11 +196,14 @@ const WatchedTab = ({ watched }) => {
         </p>
         <Link to="/" className="my-list__empty-cta">Browse Movies &amp; Series</Link>
       </div>
+      </>
     );
   }
 
   return (
     <>
+      <WatchedPicks watched={watched} />
+      <h3 className="my-list__section-title">All watched</h3>
       <p className="my-list__totals">
         {movies} {movies === 1 ? "movie" : "movies"} watched
         <span className="my-list__count-sep">{"\u00b7"}</span>

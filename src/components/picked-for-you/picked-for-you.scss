@@ -1,0 +1,22 @@
+@use "../../scss/" as *;
+
+.picked-for-you__all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.4rem;
+    color: rgba(255, 255, 255, 0.72);
+    font-family: $font-family;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        color: $white;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $white;
+        outline-offset: 2px;
+    }
+}

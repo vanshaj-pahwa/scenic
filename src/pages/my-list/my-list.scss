@@ -488,3 +488,323 @@
         transition: none;
     }
 }
+
+// RECOMMENDED FOR YOU, at the top of the Watched tab
+.my-list__section-title {
+    margin: $space-8 0 $space-2;
+    font-family: $font-family;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: $white;
+}
+
+.watched-picks {
+    margin-bottom: $space-8;
+
+    &__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin: 0 0 $space-4;
+
+        h3 {
+            margin: 0;
+            font-family: $font-family;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: $white;
+        }
+    }
+
+    &__controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin-bottom: $space-6;
+    }
+
+    &__remove {
+        min-height: 44px;
+        padding: 0 0.9rem;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 8px;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.85);
+        font-family: $font-family;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        &:focus-visible {
+            outline: 2px solid $white;
+            outline-offset: 2px;
+        }
+    }
+
+    &__note {
+        padding: 1.5rem 0;
+        margin: 0;
+        color: $txt-muted;
+        font-size: 0.92rem;
+    }
+
+    // The old picks stay while a newly selected title loads.
+    &__grid.is-loading {
+        opacity: 0.55;
+        transition: opacity 150ms ease;
+    }
+
+    &__menu {
+        position: relative;
+    }
+
+    &__menu-btn {
+        width: 44px;
+        height: 44px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.05);
+        color: $white;
+        font-size: 1.3rem;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid $white;
+            outline-offset: 2px;
+        }
+    }
+
+    &__popover {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        z-index: 30;
+        min-width: 250px;
+        padding: 0.35rem;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(22, 22, 26, 0.98);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+
+        button {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            width: 100%;
+            min-height: 44px;
+            padding: 0 0.75rem;
+            border: 0;
+            border-radius: 6px;
+            background: none;
+            color: $white;
+            font-family: $font-family;
+            font-size: 0.85rem;
+            text-align: left;
+            cursor: pointer;
+
+            &:hover {
+                background: rgba(255, 255, 255, 0.08);
+            }
+
+            &:focus-visible {
+                outline: 2px solid $white;
+                outline-offset: -2px;
+            }
+        }
+    }
+
+    &__switch {
+        position: relative;
+        flex: none;
+        width: 34px;
+        height: 20px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.22);
+
+        &::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: $white;
+            transition: transform 150ms ease;
+        }
+
+        &.is-on {
+            background: $accent-hover;
+
+            &::after {
+                transform: translateX(14px);
+            }
+        }
+    }
+}
+
+// The strip of watched posters. Native horizontal scrolling with snap.
+.watched-strip {
+    position: relative;
+    margin-bottom: $space-4;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+
+    &__scroll {
+        display: flex;
+        gap: 0.6rem;
+        padding: 4px 4px 0;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    &__tile {
+        position: relative;
+        flex: none;
+        width: 84px;
+        padding: 0 0 14px;
+        border: 0;
+        background: none;
+        color: $white;
+        font-family: $font-family;
+        cursor: pointer;
+        scroll-snap-align: start;
+
+        &:focus-visible {
+            outline: none;
+
+            .watched-strip__poster,
+            .watched-strip__all {
+                outline: 2px solid $white;
+                outline-offset: 2px;
+            }
+        }
+
+        // A small stem joins the selected poster to the line below.
+        &.is-on::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            bottom: 0;
+            width: 2px;
+            height: 12px;
+            margin-left: -1px;
+            background: $accent-color;
+        }
+
+        &.is-on .watched-strip__poster,
+        &.is-on .watched-strip__all {
+            box-shadow: 0 0 0 2px $accent-color;
+        }
+    }
+
+    &__tile--all {
+        width: 116px;
+    }
+
+    &__poster,
+    &__all {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        aspect-ratio: 2 / 3;
+        border-radius: $border-radius;
+        background-color: $surface-bg;
+        background-size: cover;
+        background-position: center;
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.6);
+        transition: box-shadow 150ms ease;
+    }
+
+    &__all {
+        flex-direction: column;
+        gap: 0.4rem;
+        aspect-ratio: auto;
+        height: 126px;
+        padding: 0.4rem;
+        font-size: 0.72rem;
+        font-weight: 600;
+        line-height: 1.3;
+        color: $white;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+
+        i {
+            font-size: 1.3rem;
+        }
+    }
+
+    &__rating {
+        display: block;
+        height: 18px;
+        margin-top: 4px;
+        font-size: 0.85rem;
+        line-height: 18px;
+        color: #c7d2fe;
+    }
+
+    &__more {
+        flex: none;
+        width: 1px;
+    }
+
+    &__nav {
+        position: absolute;
+        top: 46px;
+        z-index: 3;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        background: rgba(20, 20, 20, 0.9);
+        color: $white;
+        font-size: 1.4rem;
+        cursor: pointer;
+
+        &--prev { left: -14px; }
+        &--next { right: -14px; }
+
+        &:focus-visible {
+            outline: 2px solid $white;
+            outline-offset: 2px;
+        }
+
+        // Buttons on desktop only; touch screens swipe.
+        @media (hover: hover) and (pointer: fine) {
+            display: inline-flex;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .watched-strip__poster,
+    .watched-strip__all,
+    .watched-picks__grid.is-loading,
+    .watched-picks__switch::after {
+        transition: none;
+    }
+}
+
+// The shared select is shorter than a touch target on small screens.
+.watched-picks__controls .glass-select__trigger,
+.my-list__controls .glass-select__trigger {
+    min-height: 44px;
+}

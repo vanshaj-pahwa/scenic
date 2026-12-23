@@ -29,7 +29,9 @@ let closeOpenPrompt = null;
 // the card and use the 2:3 ratio (override with --poster-ratio).
 //
 // item: TMDB-shaped ({ id, title | name, poster_path, ... }).
-const PosterHost = ({ item, mediaType, className = "", children }) => {
+// onHide: when given, the bar also offers "Not interested" (used on
+// recommended cards). It hides that title only; it is not a dislike.
+const PosterHost = ({ item, mediaType, className = "", children, onHide }) => {
   const id = item?.id;
   const title = item?.title || item?.name || "";
   const taste = useTaste(mediaType, id);
@@ -186,6 +188,21 @@ const PosterHost = ({ item, mediaType, className = "", children }) => {
       <div className="poster-actions">
         <div className="poster-actions__bar">
           <BookmarkButton item={item} mediaType={mediaType} variant="bar" />
+          {onHide && (
+            <button
+              type="button"
+              className="hide-btn--bar"
+              aria-label={`Not interested in ${title}`}
+              title="Not interested"
+              onClick={onHide}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
+                   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <line x1="5.6" y1="5.6" x2="18.4" y2="18.4" />
+              </svg>
+            </button>
+          )}
           {watched && rated && (
             <span className="poster-actions__rating">
               <i className={rated.icon} aria-hidden="true"></i>

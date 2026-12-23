@@ -238,3 +238,35 @@
         }
     }
 }
+
+// Recommended cards: a short reason under the title, and a one-time
+// outline for a pick that was just added.
+.movie-card__title .movie-card__reason {
+    margin: 0;
+    font-size: 0.68rem;
+    line-height: 1.35;
+    color: #c7d2fe;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    // Two lines are always reserved, so rows keep one height.
+    min-height: 2.7em;
+}
+
+.movie-card-wrap--fresh .movie-card {
+    animation: movie-card-fresh 2400ms ease-out 1 both;
+}
+
+@keyframes movie-card-fresh {
+    0%, 70% { box-shadow: 0 0 0 2px $accent-color; }
+    100% { box-shadow: 0 0 0 2px rgba(99, 102, 241, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .movie-card-wrap--fresh .movie-card {
+        animation: none;
+        box-shadow: 0 0 0 2px $accent-color;
+    }
+}
