@@ -50,6 +50,9 @@ const Video = props => {
                 ref={iframeRef}
                 width="100%"
                 title="video"
+                // YouTube refuses embeds that arrive without a referrer
+                // (player error 153); the page-wide policy is no-referrer.
+                referrerPolicy="strict-origin-when-cross-origin"
             ></iframe>
         </div>
     )

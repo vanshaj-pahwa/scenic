@@ -382,6 +382,10 @@ const Detail = () => {
                 ref={bannerIframeRef}
                 src={`https://www.youtube.com/embed/${bannerTrailerKey}?autoplay=1&mute=1&controls=0&showinfo=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&iv_load_policy=3&fs=0&disablekb=1&vq=hd1080&hd=1`}
                 title="Trailer"
+                // YouTube refuses embeds that arrive without a referrer
+                // (player error 153). The page-wide policy is no-referrer,
+                // so the trailer frames send the origin.
+                referrerPolicy="strict-origin-when-cross-origin"
                 allow="autoplay; encrypted-media"
                 onLoad={() => {
                   const win =
@@ -507,11 +511,15 @@ const Detail = () => {
             </div>
             <div className="detail-taste stagger-5">
               <WatchedButton entry={tasteEntry} airedCount={airedCount} />
-              <RatingButtons
-                rating={taste ? taste.rating : null}
-                onRate={(value) => tasteHistory.setRating(tasteEntry, value)}
-                label={`Rate ${tasteEntry.title}`}
-              />
+              {/* Rating is the step after watching: shown once the title
+                  (or a season of it) is marked watched. */}
+              {taste && (taste.watchedAt || taste.seasons || taste.rating) && (
+                <RatingButtons
+                  rating={taste.rating}
+                  onRate={(value) => tasteHistory.setRating(tasteEntry, value)}
+                  label={`Rate ${tasteEntry.title}`}
+                />
+              )}
             </div>
             <div className="cast stagger-6">
               <div className="section__header">
@@ -529,6 +537,8 @@ const Detail = () => {
             height="400"
             src={trailerUrl}
             title="Trailer"
+            // See the banner trailer above: YouTube needs a referrer.
+            referrerPolicy="strict-origin-when-cross-origin"
             frameBorder="0"
             allowFullScreen
           ></iframe>
