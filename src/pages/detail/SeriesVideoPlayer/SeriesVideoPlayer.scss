@@ -633,3 +633,11 @@
     align-items: center;
   }
 }
+
+// "Mark season as watched", in the episodes header.
+.season-watched-btn {
+    margin-left: auto;
+    margin-right: 0.75rem;
+    min-height: 44px;
+    font-size: 0.76rem;
+}

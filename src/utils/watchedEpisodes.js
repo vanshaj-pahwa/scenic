@@ -90,6 +90,45 @@ export const watchedEpisodes = {
     write(all);
   },
 
+  // Mark several episodes of one season in a single write. list:
+  // [{ episode, episodeName, stillPath }]. Sources are never downgraded.
+  markMany: (seriesId, season, list, source = "manual") => {
+    const all = read();
+    const series = all[seriesId] || { episodes: {}, lastWatched: null };
+    const now = Date.now();
+    for (const it of list || []) {
+      const k = epKey(season, it.episode);
+      const prev = series.episodes[k];
+      const meta = {};
+      if (it.episodeName) meta.episodeName = it.episodeName;
+      if (it.stillPath) meta.stillPath = it.stillPath;
+      series.episodes[k] = { ...prev, watchedAt: prev ? prev.watchedAt : now, ...meta, source: strongerSource(prev, source) };
+    }
+    all[seriesId] = series;
+    write(all);
+  },
+
+  // All records of one season, e.g. { "S1E1": {...} }.
+  getSeasonRecords: (seriesId, season) => {
+    const eps = read()[seriesId]?.episodes || {};
+    const prefix = `S${season}E`;
+    const out = {};
+    for (const k of Object.keys(eps)) if (k.startsWith(prefix)) out[k] = eps[k];
+    return out;
+  },
+
+  // Replace the records of one season (an empty object clears it). Used to
+  // unmark a season and to undo marking one.
+  setSeasonRecords: (seriesId, season, records) => {
+    const all = read();
+    const series = all[seriesId] || { episodes: {}, lastWatched: null };
+    const prefix = `S${season}E`;
+    for (const k of Object.keys(series.episodes)) if (k.startsWith(prefix)) delete series.episodes[k];
+    Object.assign(series.episodes, records || {});
+    all[seriesId] = series;
+    write(all);
+  },
+
   // Put one episode record back as it was (null removes it). Used by Undo.
   setEpisode: (seriesId, season, episode, record) => {
     const all = read();

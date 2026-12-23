@@ -86,6 +86,16 @@ const sanitizeEntry = (raw) => {
     e.needsMeta = true;
     e.metaFails = Math.max(0, Math.floor(num(raw.metaFails) || 0));
   }
+  // Seasons the user finished of a series they have not finished as a
+  // whole: { [season]: { at, count } }.
+  if (raw.seasons && typeof raw.seasons === "object" && !Array.isArray(raw.seasons)) {
+    const seasons = {};
+    for (const n of Object.keys(raw.seasons)) {
+      const s = raw.seasons[n];
+      if (Number(n) >= 1 && s && num(s.at)) seasons[Number(n)] = { at: s.at, count: num(s.count) || 0 };
+    }
+    if (Object.keys(seasons).length) e.seasons = seasons;
+  }
   if (raw.newEpisodes === true) e.newEpisodes = true;
   if (num(raw.airedCheckedAt)) e.airedCheckedAt = raw.airedCheckedAt;
   if (raw.undo && typeof raw.undo === "object" && num(raw.undo.at)) e.undo = raw.undo;
@@ -126,7 +136,7 @@ const load = () => {
 
 // A title is protected from eviction once it carries a real signal.
 const isProtected = (e) =>
-  Boolean(e.watchedAt || e.rating || e.hidden || e.ask === "finish" || e.ask === "rate");
+  Boolean(e.watchedAt || e.rating || e.hidden || e.seasons || e.ask === "finish" || e.ask === "rate");
 
 const enforceCap = (state) => {
   const keys = Object.keys(state.titles);
@@ -232,6 +242,11 @@ const mutate = (fn) => {
   const state = read();
   const result = fn(state);
   if (result !== false) save(state);
+  else {
+    // Nothing is written, so drop the parsed copy in case fn touched it.
+    cacheRaw = null;
+    cacheState = null;
+  }
   return state;
 };
 
@@ -343,6 +358,34 @@ export const tasteHistory = {
       .filter((e) => e.watchedAt)
       .sort((a, b) => b.watchedAt - a.watchedAt)
       .map(copy),
+
+  // A season of a series was finished (info: { at, count }) or is no longer
+  // (info: null). The series itself is not marked watched by this.
+  setSeason: (entry, season, info) => {
+    const now = Date.now();
+    mutate((state) => {
+      const n = Number(season);
+      if (!entry || entry.mediaType !== "tv" || !(n >= 1)) return false;
+      const e = upsert(state, entry, now);
+      if (!e) return false;
+      const seasons = { ...(e.seasons || {}) };
+      if (info) seasons[n] = { at: num(info.at) || now, count: num(info.count) || 0 };
+      else if (seasons[n]) delete seasons[n];
+      else return false;
+      if (Object.keys(seasons).length) e.seasons = seasons;
+      else delete e.seasons;
+      pruneIfEmpty(state, e);
+      return true;
+    });
+  },
+
+  // Series with finished seasons that are not watched as a whole, most
+  // recent first.
+  getPartlyWatched: () =>
+    Object.values(read().titles)
+      .filter((e) => !e.watchedAt && e.seasons)
+      .map((e) => ({ ...e, seasonAt: Math.max(...Object.values(e.seasons).map((s) => s.at)) }))
+      .sort((a, b) => b.seasonAt - a.seasonAt),
 
   // rating: "loved", "liked", "disliked" or null to clear it. Rating a
   // title does not mark it watched. at restores an earlier rating time.
@@ -459,7 +502,7 @@ export const tasteHistory = {
         e.hidden = false;
         e.openCount = 0;
         e.lastOpenedAt = null;
-        if (!e.watchedAt && !e.ask) delete state.titles[k];
+        if (!e.watchedAt && !e.seasons && !e.ask) delete state.titles[k];
       }
       return true;
     });

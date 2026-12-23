@@ -265,3 +265,51 @@ describe("new episodes check", () => {
     expect(tasteHistory.get("tv", 77).newEpisodes).toBeUndefined();
   });
 });
+
+describe("marking a season", () => {
+  beforeEach(() => {
+    sp.rememberSeries(detail());
+    tasteHistory.recordOpen({ id: 77, mediaType: "tv", title: "Kohrra" });
+  });
+  const season1 = [1, 2, 3].map((episode) => ({ episode, episodeName: `E${episode}` }));
+
+  test("one write marks every episode as the user's word, keeping stronger sources", () => {
+    mark(1, 2, "player");
+    watchedEpisodes.markMany("77", 1, season1, "manual");
+    const eps = watchedEpisodes.getSeries("77");
+    expect(Object.keys(eps).sort()).toEqual(["S1E1", "S1E2", "S1E3"]);
+    expect(eps.S1E1).toMatchObject({ source: "manual", episodeName: "E1" });
+    expect(eps.S1E2.source).toBe("manual");
+  });
+
+  test("a finished first season does not complete a series with more aired episodes", () => {
+    watchedEpisodes.markMany("77", 1, season1, "manual");
+    expect(sp.evaluateSeries(77)).toBe(false);
+    expect(tasteHistory.isWatched("tv", 77)).toBe(false);
+  });
+
+  test("marking the last aired season as well completes the series", () => {
+    watchedEpisodes.markMany("77", 1, season1, "manual");
+    watchedEpisodes.markMany("77", 2, [{ episode: 1 }, { episode: 2 }], "manual");
+    expect(sp.evaluateSeries(77)).toBe(true);
+    expect(tasteHistory.get("tv", 77).airedAtWatch).toBe(5);
+  });
+
+  test("a season can be cleared and put back without touching other seasons", () => {
+    mark(2, 1);
+    watchedEpisodes.markMany("77", 1, season1, "manual");
+    const before = watchedEpisodes.getSeasonRecords("77", 1);
+    watchedEpisodes.setSeasonRecords("77", 1, {});
+    expect(Object.keys(watchedEpisodes.getSeries("77"))).toEqual(["S2E1"]);
+    watchedEpisodes.setSeasonRecords("77", 1, before);
+    expect(Object.keys(watchedEpisodes.getSeries("77")).sort()).toEqual(["S1E1", "S1E2", "S1E3", "S2E1"]);
+  });
+
+  test("season 10 is not confused with season 1", () => {
+    watchedEpisodes.markMany("77", 10, [{ episode: 1 }], "manual");
+    watchedEpisodes.markMany("77", 1, season1, "manual");
+    expect(Object.keys(watchedEpisodes.getSeasonRecords("77", 1)).sort()).toEqual(["S1E1", "S1E2", "S1E3"]);
+    watchedEpisodes.setSeasonRecords("77", 1, {});
+    expect(Object.keys(watchedEpisodes.getSeries("77"))).toEqual(["S10E1"]);
+  });
+});

@@ -13,7 +13,12 @@ import {
   onEpisodeUnmarked,
   queueSeriesFinishQuestion,
 } from "../../../utils/seriesProgress";
+import toast from "react-hot-toast";
 import useListboxKeyboard from "../../../hooks/useListboxKeyboard";
+import useTaste from "../../../hooks/useTaste";
+import { tasteHistory } from "../../../utils/tasteHistory";
+import { undoMarkWatched } from "../../../utils/watchedActions";
+import "../../../components/watched-button/watched-button.scss";
 import useDownloadAvailability from "../../../hooks/useDownloadAvailability";
 
 const CheckIcon = () => (
@@ -305,6 +310,73 @@ const SeriesVideoPlayer = ({
     }
   };
 
+  // "Mark season as watched": the user's word for every aired episode of
+  // the selected season, for people who watched it elsewhere. The series
+  // as a whole only moves to Watched once every aired episode is done.
+  const taste = useTaste("tv", id);
+  const seriesEntry = {
+    id,
+    mediaType: "tv",
+    title: series?.name || series?.title || "",
+    posterPath: series?.poster_path || null,
+  };
+  const today = new Date().toISOString().slice(0, 10);
+  const airedEpisodes = episodes.filter((e) => e.air_date && e.air_date <= today);
+  const seasonWatched = Boolean(taste && taste.seasons && taste.seasons[selectedSeason]);
+
+  const handleSeasonWatched = () => {
+    if (!id || !selectedSeason) return;
+    const season = selectedSeason;
+    const before = watchedEpisodes.getSeasonRecords(id, season);
+    const undoToast = (text, onUndo) =>
+      toast(
+        (t) => (
+          <span className="undo-toast">
+            {text}
+            <button
+              type="button"
+              className="undo-toast__btn"
+              onClick={() => {
+                onUndo();
+                toast.dismiss(t.id);
+              }}
+            >
+              Undo
+            </button>
+          </span>
+        ),
+        { duration: 6000 }
+      );
+    if (seasonWatched) {
+      const info = taste.seasons[season];
+      watchedEpisodes.setSeasonRecords(id, season, {});
+      tasteHistory.setSeason(seriesEntry, season, null);
+      onEpisodeUnmarked(id);
+      undoToast(`Season ${season} unmarked`, () => {
+        watchedEpisodes.setSeasonRecords(id, season, before);
+        tasteHistory.setSeason(seriesEntry, season, info);
+        evaluateSeries(id);
+      });
+      return;
+    }
+    watchedEpisodes.markMany(
+      id,
+      season,
+      airedEpisodes.map((e) => ({ episode: e.episode_number, episodeName: e.name, stillPath: e.still_path })),
+      "manual"
+    );
+    tasteHistory.setSeason(seriesEntry, season, { at: Date.now(), count: airedEpisodes.length });
+    const completedSeries = evaluateSeries(id);
+    undoToast(
+      completedSeries ? "Series moved to Watched" : `Season ${season} marked as watched`,
+      () => {
+        if (completedSeries) undoMarkWatched("tv", id);
+        watchedEpisodes.setSeasonRecords(id, season, before);
+        tasteHistory.setSeason(seriesEntry, season, null);
+      }
+    );
+  };
+
   // Toggle from the small check chip without triggering play
   const handleToggleWatched = (e, episode_number, episodeName = "", stillPath = null) => {
     e.stopPropagation();
@@ -314,7 +386,11 @@ const SeriesVideoPlayer = ({
       stillPath,
     });
     if (nowWatched) evaluateSeries(id);
-    else onEpisodeUnmarked(id);
+    else {
+      onEpisodeUnmarked(id);
+      // With an episode unticked the season is no longer finished.
+      tasteHistory.setSeason(seriesEntry, selectedSeason, null);
+    }
   };
 
   const handlePreviousEpisode = () => {
@@ -518,6 +594,17 @@ const SeriesVideoPlayer = ({
               <div className="episode-container">
                 <div className="episode-container__head">
                   <h3>Episodes</h3>
+                  {airedEpisodes.length > 0 && (
+                    <button
+                      type="button"
+                      className={`watched-btn watched-btn--action season-watched-btn${seasonWatched ? " is-on" : ""}`}
+                      aria-pressed={seasonWatched}
+                      onClick={handleSeasonWatched}
+                    >
+                      <CheckIcon />
+                      <span>{seasonWatched ? `Season ${selectedSeason} watched` : "Mark season as watched"}</span>
+                    </button>
+                  )}
                   <span className="episode-progress">
                     {episodes.filter((e) =>
                       watchedSet.has(`S${selectedSeason}E${e.episode_number}`)

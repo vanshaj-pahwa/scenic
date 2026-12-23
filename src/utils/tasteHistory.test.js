@@ -330,3 +330,43 @@ describe("reset recommendations", () => {
     expect(tasteHistory.get("movie", 10)).toBe(null);
   });
 });
+
+describe("seasons of a series", () => {
+  test("a finished season is remembered without marking the series watched", () => {
+    tasteHistory.setSeason(show(8), 1, { at: 500, count: 8 });
+    expect(tasteHistory.isWatched("tv", 8)).toBe(false);
+    expect(tasteHistory.get("tv", 8).seasons).toEqual({ 1: { at: 500, count: 8 } });
+    expect(tasteHistory.getPartlyWatched().map((e) => [e.id, e.seasonAt])).toEqual([[8, 500]]);
+    expect(tasteHistory.getWatched()).toEqual([]);
+  });
+
+  test("seasons add up, unmark one by one, and the entry goes when none is left", () => {
+    tasteHistory.setSeason(show(8), 1, { at: 500, count: 8 });
+    tasteHistory.setSeason(show(8), 2, { at: 900, count: 6 });
+    expect(tasteHistory.getPartlyWatched()[0].seasonAt).toBe(900);
+    tasteHistory.setSeason(show(8), 2, null);
+    expect(Object.keys(tasteHistory.get("tv", 8).seasons)).toEqual(["1"]);
+    tasteHistory.setSeason(show(8), 1, null);
+    expect(tasteHistory.get("tv", 8)).toBe(null);
+  });
+
+  test("once the whole series is watched it is no longer listed as partly watched", () => {
+    tasteHistory.setSeason(show(8), 1, { at: 500, count: 8 });
+    tasteHistory.markWatched(show(8), { at: 900, airedCount: 8 });
+    expect(tasteHistory.getPartlyWatched()).toEqual([]);
+    expect(tasteHistory.getWatched()).toHaveLength(1);
+  });
+
+  test("movies have no seasons, and season 0 is ignored", () => {
+    tasteHistory.setSeason(movie(1), 1, { at: 5, count: 1 });
+    tasteHistory.setSeason(show(8), 0, { at: 5, count: 1 });
+    expect(tasteHistory.getAll()).toEqual([]);
+  });
+
+  test("survives a reload and a reset of recommendations, and is never evicted", () => {
+    tasteHistory.setSeason(show(8), 1, { at: 500, count: 8 });
+    tasteHistory.resetRecommendations();
+    load();
+    expect(tasteHistory.get("tv", 8).seasons).toEqual({ 1: { at: 500, count: 8 } });
+  });
+});

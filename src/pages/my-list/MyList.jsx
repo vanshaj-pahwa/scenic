@@ -92,6 +92,20 @@ const monthLabel = (at) =>
 const dayLabel = (at) =>
   new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
+// "Season 1", "Seasons 1, 2"
+const seasonsLabel = (seasons) => {
+  const ns = Object.keys(seasons || {}).map(Number).sort((a, b) => a - b);
+  return `${ns.length === 1 ? "Season" : "Seasons"} ${ns.join(", ")}`;
+};
+
+// A series with finished seasons sits in the history too, dated by its
+// latest season, until the whole series is watched.
+const historyOf = () =>
+  [
+    ...tasteHistory.getWatched(),
+    ...tasteHistory.getPartlyWatched().map((e) => ({ ...e, partial: true, watchedAt: e.seasonAt })),
+  ].sort((a, b) => b.watchedAt - a.watchedAt);
+
 // One watched title. The poster bar's check reopens the rating choices and
 // "Remove from Watched".
 const WatchedCard = ({ entry }) => {
@@ -114,7 +128,7 @@ const WatchedCard = ({ entry }) => {
           <div className="my-list__meta">
             <h3>{title}</h3>
             <p>
-              Watched {dayLabel(entry.watchedAt)}
+              {entry.partial ? `${seasonsLabel(entry.seasons)} watched` : `Watched ${dayLabel(entry.watchedAt)}`}
               {rated ? ` \u00b7 ${rated.label}` : ""}
             </p>
           </div>
@@ -137,7 +151,8 @@ const WatchedTab = ({ watched }) => {
   }, []);
 
   const movies = watched.filter((e) => e.mediaType === "movie").length;
-  const series = watched.length - movies;
+  const series = watched.filter((e) => e.mediaType === "tv" && !e.partial).length;
+  const partly = watched.filter((e) => e.partial).length;
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -168,7 +183,8 @@ const WatchedTab = ({ watched }) => {
         <p className="my-list__empty-headline">Nothing watched yet</p>
         <p className="my-list__empty-sub">
           Titles land here when you finish them in the player, or when you tap
-          the check on any poster. Rate them and your picks get better.
+          the check on any poster. For a series you can also mark a single
+          season from its page. Rate them and your picks get better.
         </p>
         <Link to="/" className="my-list__empty-cta">Browse Movies &amp; Series</Link>
       </div>
@@ -181,6 +197,12 @@ const WatchedTab = ({ watched }) => {
         {movies} {movies === 1 ? "movie" : "movies"} watched
         <span className="my-list__count-sep">{"\u00b7"}</span>
         {series} series completed
+        {partly > 0 && (
+          <>
+            <span className="my-list__count-sep">{"\u00b7"}</span>
+            {partly} in progress
+          </>
+        )}
       </p>
       <div className="my-list__controls">
         <div className="my-list__filters" role="group" aria-label="Show">
@@ -235,7 +257,7 @@ const MyList = () => {
   const { pathname } = useLocation();
   const tab = pathname.replace(/\/+$/, "").endsWith("/watched") ? "watched" : "towatch";
   const [items, setItems] = useState(() => watchlist.getAll());
-  const [watched, setWatched] = useState(() => tasteHistory.getWatched());
+  const [watched, setWatched] = useState(historyOf);
   const [shareSuccess, setShareSuccess] = useState(false);
 
   useEffect(() => {
@@ -245,7 +267,7 @@ const MyList = () => {
   }, []);
 
   useEffect(() => {
-    const sync = () => setWatched(tasteHistory.getWatched());
+    const sync = () => setWatched(historyOf());
     sync();
     return tasteHistory.subscribe(sync);
   }, []);
