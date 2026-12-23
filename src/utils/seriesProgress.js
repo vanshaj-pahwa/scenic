@@ -137,7 +137,8 @@ export const checkNewEpisodes = async ({ api, now = Date.now(), limit = 10, conc
   let checked = 0;
   let flagged = 0;
   results.forEach((r, i) => {
-    if (r.status !== "fulfilled") return; // try again on a later visit
+    // A failed or empty response: try again on a later visit.
+    if (r.status !== "fulfilled" || !r.value || !Array.isArray(r.value.seasons)) return;
     const e = due[i];
     const aired = airedInfoFromDetail(r.value);
     const fields = { airedCheckedAt: now };

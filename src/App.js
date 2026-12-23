@@ -46,6 +46,7 @@ function App() {
                         <Route path='/collection/:id' element={<Collection />} />
                         <Route path='/anime' element={<Anime />} />
                         <Route path='/my-list' element={<MyList />} />
+                        <Route path='/my-list/watched' element={<MyList />} />
                         <Route path='/shared-list' element={<SharedList />} />
                         <Route path='/:category/search/:keyword' element={<Catalog />} />
                         <Route path='/:category/type/:type' element={<Catalog />} />

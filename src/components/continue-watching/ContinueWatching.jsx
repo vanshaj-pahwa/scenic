@@ -32,13 +32,49 @@ const cardFor = (taste) =>
     posterPath: taste.posterPath,
   };
 
-const ContinueWatching = () => {
+// How long "Moved to Watched" (with Undo) stays before the card leaves.
+const DONE_MS = 6000;
+
+// onHoldingChange tells the page whether an answered card is still on
+// screen, so the row is not removed from under it.
+const ContinueWatching = ({ onHoldingChange }) => {
   const [items, setItems] = useState(() => continueWatching.getAll());
   // The one finish question to show, if any.
   const [pending, setPending] = useState(() => tasteHistory.getPendingAsk());
-  // Cards answered during this visit keep their place until the next one,
-  // so nothing moves while the user is looking at it.
+  // A card being answered keeps its place even though the title has left
+  // Continue Watching. Once it says "Moved to Watched" it stays a few
+  // seconds for Undo, then leaves.
   const [held, setHeld] = useState({});
+  const timers = useRef({});
+
+  const release = (k) => {
+    clearTimeout(timers.current[k]);
+    delete timers.current[k];
+    setHeld((prev) => {
+      if (!prev[k]) return prev;
+      const next = { ...prev };
+      delete next[k];
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    for (const k of Object.keys(held)) {
+      if (held[k].step === "done" && !timers.current[k]) {
+        timers.current[k] = setTimeout(() => release(k), DONE_MS);
+      }
+    }
+  }, [held]);
+
+  useEffect(() => {
+    const all = timers.current;
+    return () => Object.values(all).forEach(clearTimeout);
+  }, []);
+
+  const holding = Object.keys(held).length > 0;
+  useEffect(() => {
+    if (onHoldingChange) onHoldingChange(holding);
+  }, [holding, onHoldingChange]);
   const initialSlideRef = useRef(null);
 
   useEffect(() => {
@@ -85,6 +121,9 @@ const ContinueWatching = () => {
   const hold = (entry, step, extra = {}) => {
     const k = keyOf(entry);
     const index = visible.findIndex((e) => keyOf(e) === k);
+    // Tell the page now, in the same update as the store change that
+    // follows, or it would drop the row before this card can be held.
+    if (onHoldingChange) onHoldingChange(true);
     setHeld((h) => ({ ...h, [k]: { ...h[k], entry, index: h[k] ? h[k].index : index, step, ...extra } }));
   };
 
@@ -107,11 +146,7 @@ const ContinueWatching = () => {
     const k = keyOf(entry);
     // Also takes the rating back to what it was before the mark.
     undoMarkWatched(entry.mediaType, entry.id);
-    setHeld((prev) => {
-      const next = { ...prev };
-      delete next[k];
-      return next;
-    });
+    release(k);
   };
 
   return (

@@ -1,6 +1,5 @@
 import React, { useRef, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { watchlist } from "../../utils/watchlist";
 import GlobalSearch from "../global-search/GlobalSearch";
 import "./header.scss";
 
@@ -32,19 +31,11 @@ const Header = () => {
   const { pathname } = useLocation();
   const headerRef = useRef(null);
 
-  // Only surface the My List tab once the user has actually saved
-  // something — keeps the nav clean for first-time visitors.
-  const [hasWatchlist, setHasWatchlist] = useState(
-    () => watchlist.getAll().length > 0
-  );
-  useEffect(() => {
-    const sync = () => setHasWatchlist(watchlist.getAll().length > 0);
-    sync();
-    return watchlist.subscribe(sync);
-  }, []);
-
-  const headerNav = hasWatchlist ? [...baseNav, myListEntry] : baseNav;
-  const active = headerNav.findIndex((e) => e.path === pathname);
+  // My List always shows: it holds the saved titles and the watch history.
+  const headerNav = [...baseNav, myListEntry];
+  // /my-list/watched belongs to My List.
+  const current = pathname.startsWith("/my-list") ? "/my-list" : pathname;
+  const active = headerNav.findIndex((e) => e.path === current);
 
   const [searchOpen, setSearchOpen] = useState(false);
 

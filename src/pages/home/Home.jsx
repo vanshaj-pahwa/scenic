@@ -25,12 +25,13 @@ const Home = () => {
   const rowHasContent = () =>
     continueWatching.getAll().length > 0 || Boolean(tasteHistory.getPendingAsk());
   const [hasContinue, setHasContinue] = useState(rowHasContent);
+  // True while an answered card is still showing "Moved to Watched", so
+  // the row is not removed from under it.
+  const [holding, setHolding] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
 
   useEffect(() => {
-    // Only ever turn the row on here: a card answered during this visit
-    // stays until the next one, so the row must not vanish under it.
-    const sync = () => setHasContinue((prev) => prev || rowHasContent());
+    const sync = () => setHasContinue(rowHasContent());
     sync();
     const offCw = continueWatching.subscribe(sync);
     const offTaste = tasteHistory.subscribe(sync);
@@ -63,7 +64,7 @@ const Home = () => {
       />
       <HeroSlide />
       <div className="container">
-        {hasContinue && (
+        {(hasContinue || holding) && (
           <FadeIn delay={120}>
             <div className="section mb-3">
               <div className="section__header mb-2">
@@ -90,7 +91,7 @@ const Home = () => {
                   Clear
                 </button>
               </div>
-              <ContinueWatching />
+              <ContinueWatching onHoldingChange={setHolding} />
             </div>
           </FadeIn>
         )}

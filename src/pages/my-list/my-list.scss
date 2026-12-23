@@ -309,3 +309,182 @@
         color: $white;
     }
 }
+
+// TABS: To watch / Watched. Real links, so Back and refresh work.
+.my-list__tabs {
+    display: flex;
+    gap: 0.4rem;
+    margin: -#{$space-4} 0 $space-6;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.my-list__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    color: rgba(255, 255, 255, 0.62);
+    font-family: $font-family;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 150ms ease, border-color 150ms ease;
+
+    &:hover {
+        color: $white;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $white;
+        outline-offset: -2px;
+    }
+
+    &.is-on {
+        color: $white;
+        border-bottom-color: $accent-color;
+    }
+}
+
+.my-list__tab-count {
+    min-width: 1.5rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+// WATCHED TAB
+.my-list__totals {
+    margin: 0 0 $space-4;
+    font-family: $font-family;
+    font-size: 0.92rem;
+    color: rgba(255, 255, 255, 0.62);
+}
+
+.my-list__controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: $space-6;
+}
+
+.my-list__filters {
+    display: inline-flex;
+    gap: 0.3rem;
+}
+
+.my-list__filter {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.8);
+    font-family: $font-family;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    &:focus-visible {
+        outline: 2px solid $white;
+        outline-offset: 2px;
+    }
+
+    // White text needs the darker accent to reach 4.5:1.
+    &.is-on {
+        background: $accent-hover;
+        border-color: $accent-hover;
+        color: $white;
+    }
+}
+
+.my-list__search {
+    flex: 1 1 180px;
+    min-width: 0;
+    max-width: 320px;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    color: $white;
+    font-family: $font-family;
+    font-size: 0.88rem;
+
+    &::placeholder {
+        color: rgba(255, 255, 255, 0.5);
+    }
+
+    &:focus-visible {
+        outline: 2px solid $white;
+        outline-offset: 1px;
+    }
+}
+
+.my-list__sort {
+    margin-left: auto;
+
+    @include mobile {
+        margin-left: 0;
+    }
+}
+
+.my-list__group + .my-list__group {
+    margin-top: $space-8;
+}
+
+.my-list__month {
+    margin: 0 0 $space-4;
+    font-family: $font-family;
+    font-size: 1rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.my-list__none {
+    padding: 2rem 0;
+    color: $txt-muted;
+    font-size: 0.92rem;
+}
+
+.my-list__new {
+    position: absolute;
+    top: $space-2;
+    right: $space-2;
+    z-index: 5;
+    padding: 0.2rem 0.5rem;
+    border-radius: $border-radius-sm;
+    background: $accent-hover;
+    color: $white;
+    font-family: $font-family;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+// In the history the dimming would grey out the whole page: every card
+// here is watched, so the posters stay at full brightness.
+.poster-host.is-watched.my-list__card-wrap--history > a .my-list__poster {
+    filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .my-list__tab,
+    .my-list__filter {
+        transition: none;
+    }
+}
